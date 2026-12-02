@@ -12,6 +12,11 @@ public class Auth : MonoBehaviour
     public TMP_InputField passwordInput;
     public TMP_InputField nameInput;
 
+    public void GoToSignupScene()
+    {
+        SceneManager.LoadScene("SignupScene");
+    }
+
     public void Signup()
     {
         if (emailInput == null || passwordInput == null || nameInput == null)
@@ -52,6 +57,11 @@ public class Auth : MonoBehaviour
                     });
             }
         });
+    }
+
+    public void GoToLoginScene()
+    {
+        SceneManager.LoadScene("LoginScene");
     }
 
     public void Login()

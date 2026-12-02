@@ -1374,9 +1374,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: DatabaseController, Assembly-CSharp
-        m_MethodName: SignIn
+      - m_Target: {fileID: 87973490}
+        m_TargetAssemblyTypeName: Auth, Assembly-CSharp
+        m_MethodName: GoToLoginScene
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
