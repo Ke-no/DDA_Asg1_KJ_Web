@@ -2,6 +2,9 @@
 using UnityEngine;
 using UnityEngine.Events;
 using System.Collections;
+using Unity.XR.CoreUtils;
+
+
 
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -66,6 +69,8 @@ public class HorizontalsHeroAnimation : MonoBehaviour
     private bool isPlaying;
     private bool hasCompleted;
     private bool inputReady;
+
+    private ARBackgroundDimmer envDimmer;
 
     private void Awake()
     {
@@ -386,6 +391,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
     {
         isPlaying = false;
         hasCompleted = true;
+        envDimmer = GameObject.FindGameObjectWithTag("EnvDim").GetComponent<ARBackgroundDimmer>();
 
         foreach (Strip strip in strips)
         {
@@ -477,6 +483,9 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         fadeCoroutine = null;
 
         onAnimationFinished?.Invoke();
+
+        //Fade out the environment
+        envDimmer.Restore();
     }
 
     private void SetVisualAlpha(float alpha)
