@@ -11010,8 +11010,8 @@ MonoBehaviour:
   whiteOverlay: {fileID: 4006649172763312971}
   spawnGlow: {fileID: 140650892309752034}
   tapPrompt: {fileID: 4952917691152565638}
-  spawnBehindCamera: 1.5
-  sideDistance: 2
+  spawnBehindCamera: 2.75
+  sideDistance: 2.2
   verticalSpread: 0.8
   totalDuration: 17
   flightDuration: 4

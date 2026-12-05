@@ -49,9 +49,9 @@ MonoBehaviour:
   pedestalPivot: {fileID: 7821930673087910210}
   book: {fileID: 2453879191305080615}
   pouch: {fileID: 2872093039863121356}
-  descentDistance: 1.5
-  raiseDuration: 1.5
-  lowerDuration: 1.2
+  descentDistance: 0.75
+  raiseDuration: 4
+  lowerDuration: 3.5
   easing:
     serializedVersion: 2
     m_Curve:
