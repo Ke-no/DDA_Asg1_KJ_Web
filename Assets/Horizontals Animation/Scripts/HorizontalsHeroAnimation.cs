@@ -2,6 +2,9 @@
 using UnityEngine;
 using UnityEngine.Events;
 using System.Collections;
+using Unity.XR.CoreUtils;
+
+
 
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -14,6 +17,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
     [SerializeField] private Transform paintingStrips;
     [SerializeField] private GameObject whiteOverlay;
     [SerializeField] private GameObject spawnGlow;
+    [SerializeField] private GameObject tapPrompt;
 
     [Header("Position Settings")]
     [SerializeField] private float spawnBehindCamera = 1.5f;
@@ -64,6 +68,9 @@ public class HorizontalsHeroAnimation : MonoBehaviour
 
     private bool isPlaying;
     private bool hasCompleted;
+    private bool inputReady;
+
+    private ARBackgroundDimmer envDimmer;
 
     private void Awake()
     {
@@ -115,6 +122,15 @@ public class HorizontalsHeroAnimation : MonoBehaviour
 
 #if ENABLE_INPUT_SYSTEM
 
+        if (!inputReady)
+        {
+            bool touchHeld = Touchscreen.current != null
+                && Touchscreen.current.primaryTouch.press.isPressed;
+            bool mouseHeld = Mouse.current != null && Mouse.current.leftButton.isPressed;
+            inputReady = !touchHeld && !mouseHeld;
+            return;
+        }
+
         if (Touchscreen.current != null &&
             Touchscreen.current.primaryTouch.press
                 .wasPressedThisFrame)
@@ -134,6 +150,12 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         }
 
 #elif ENABLE_LEGACY_INPUT_MANAGER
+
+        if (!inputReady)
+        {
+            inputReady = Input.touchCount == 0 && !Input.GetMouseButton(0);
+            return;
+        }
 
         if (Input.touchCount > 0)
         {
@@ -369,6 +391,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
     {
         isPlaying = false;
         hasCompleted = true;
+        envDimmer = GameObject.FindGameObjectWithTag("EnvDim").GetComponent<ARBackgroundDimmer>();
 
         foreach (Strip strip in strips)
         {
@@ -397,6 +420,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
 
         isPlaying = false;
         hasCompleted = false;
+        inputReady = false;
         elapsed = 0f;
 
         if (strips != null)
@@ -412,6 +436,9 @@ public class HorizontalsHeroAnimation : MonoBehaviour
 
         if (whiteOverlay != null)
             whiteOverlay.SetActive(true);
+
+        if (tapPrompt != null)
+            tapPrompt.SetActive(true);
 
         if (spawnGlow != null)
             spawnGlow.SetActive(false);
@@ -456,6 +483,9 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         fadeCoroutine = null;
 
         onAnimationFinished?.Invoke();
+
+        //Fade out the environment
+        envDimmer.Restore();
     }
 
     private void SetVisualAlpha(float alpha)
