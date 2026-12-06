@@ -9,6 +9,10 @@ using UnityEngine.XR.ARSubsystems;
 
 public sealed class PedestalPlacementCoordinator : MonoBehaviour
 {
+    /*Handles the pedestal code.
+    detects when the painting is fully constructed, directs and carries out one code at a time in sequence from the two other scripts.
+    prevents code from prematurely running and keeping the game state consistent.*/
+    
     private sealed class TrackedPainting
     {
         public Quaternion? Rotation;

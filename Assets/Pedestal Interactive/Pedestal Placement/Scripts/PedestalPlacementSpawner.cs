@@ -10,6 +10,10 @@ using UnityEngine.XR.ARSubsystems;
 
 public sealed class PedestalPlacementSpawner : MonoBehaviour
 {
+
+    /*Whole code to be controlled by PedestalPlacementCoordinator.cs 
+    This script is responsible for spawning and managing the pedestal placement process.*/
+    
     public enum ConfirmationResult { Confirmed, InvalidPosition, AnchorFailed, Cancelled }
 
     [Header("Scene References")]
