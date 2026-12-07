@@ -131,7 +131,7 @@ GameObject:
   - component: {fileID: 672043}
   - component: {fileID: 672042}
   m_Layer: 5
-  m_Name: SmallCollections
+  m_Name: SmallHeadCollections
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -153,7 +153,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -0.259}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -8.903992, y: 212.95001}
+  m_AnchoredPosition: {x: -8.949905, y: 205.38437}
   m_SizeDelta: {x: -82, y: -508}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &672042
@@ -374,6 +374,9 @@ MonoBehaviour:
   emailInput: {fileID: 0}
   passwordInput: {fileID: 0}
   nameInput: {fileID: 0}
+  currentPasswordInput: {fileID: 0}
+  newPasswordInput: {fileID: 0}
+  eventInfo: {fileID: 0}
 --- !u!1 &105813290
 GameObject:
   m_ObjectHideFlags: 0
@@ -860,7 +863,7 @@ GameObject:
   - component: {fileID: 239401564}
   - component: {fileID: 239401563}
   m_Layer: 5
-  m_Name: Sentence
+  m_Name: AHeritageSentence
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -882,7 +885,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -0.259}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -30.9543, y: 175.0965}
+  m_AnchoredPosition: {x: -31.000214, y: 167.53085}
   m_SizeDelta: {x: -82, y: -508}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &239401563
@@ -1493,7 +1496,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -0.259}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -1.2540894, y: 193.96564}
+  m_AnchoredPosition: {x: -1.300003, y: 186.4}
   m_SizeDelta: {x: -82, y: -508}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &467178025
@@ -1789,8 +1792,8 @@ RectTransform:
   - {fileID: 467178024}
   - {fileID: 239401562}
   - {fileID: 958859988}
-  - {fileID: 672041}
   - {fileID: 1245145550}
+  - {fileID: 672041}
   - {fileID: 785472184}
   - {fileID: 1763058385}
   - {fileID: 1379479248}
@@ -2249,7 +2252,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -66.39366, y: 244}
+  m_AnchoredPosition: {x: -60, y: 230.5}
   m_SizeDelta: {x: 54.1337, y: 54.1337}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &785472185
@@ -2535,7 +2538,7 @@ GameObject:
   - component: {fileID: 958859990}
   - component: {fileID: 958859989}
   m_Layer: 5
-  m_Name: Sentence (1)
+  m_Name: Start
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2557,7 +2560,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -0.259}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -40.8, y: 213.1}
+  m_AnchoredPosition: {x: -40.845917, y: 205.53436}
   m_SizeDelta: {x: -82, y: -508}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &958859989
@@ -2673,7 +2676,7 @@ GameObject:
   - component: {fileID: 1012993244}
   - component: {fileID: 1012993243}
   m_Layer: 5
-  m_Name: Back
+  m_Name: BackButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2695,7 +2698,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 79.5, y: 245.8999}
+  m_AnchoredPosition: {x: 74.5, y: 231.6}
   m_SizeDelta: {x: 284.5194, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1012993243
@@ -2804,7 +2807,7 @@ GameObject:
   - component: {fileID: 1245145552}
   - component: {fileID: 1245145551}
   m_Layer: 5
-  m_Name: SmallCollections (1)
+  m_Name: Arrow
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2826,7 +2829,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -0.259}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -26.909973, y: 213.1}
+  m_AnchoredPosition: {x: -26.955887, y: 205.53436}
   m_SizeDelta: {x: -82, y: -508}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1245145551

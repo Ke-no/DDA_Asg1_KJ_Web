@@ -51,10 +51,21 @@ public class Auth : MonoBehaviour
         SceneManager.LoadScene("LoginScene");
     }
 
+    public void GoToChangePasswordScene()
+    {
+        SceneManager.LoadScene("ChangePasswordScene");
+    }
+
     public void GoToStartScreenScene()
     {
         SceneManager.LoadScene("StartScreenScene");
     }
+
+    public void GoToHorizontals_Animation()
+    {
+        SceneManager.LoadScene("Horizontals_Animation");
+    }
+
 
     public void Signup()
     {

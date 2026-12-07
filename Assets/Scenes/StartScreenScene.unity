@@ -991,7 +991,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1533017160}
         m_TargetAssemblyTypeName: Auth, Assembly-CSharp
-        m_MethodName: GoToLoginScene
+        m_MethodName: GoToHorizontals_Animation
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -1331,6 +1331,9 @@ MonoBehaviour:
   emailInput: {fileID: 0}
   passwordInput: {fileID: 0}
   nameInput: {fileID: 0}
+  currentPasswordInput: {fileID: 0}
+  newPasswordInput: {fileID: 0}
+  eventInfo: {fileID: 0}
 --- !u!1 &1563693993
 GameObject:
   m_ObjectHideFlags: 0
