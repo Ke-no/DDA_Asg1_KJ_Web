@@ -26,11 +26,14 @@ public sealed class BookInteractionManager : MonoBehaviour
     [SerializeField] private Transform[] orderedPages;
     [SerializeField] private Animator animator;
     [SerializeField] private Canvas heritageCanvas;
+    [SerializeField] private BookHeritageUI heritageUI;
 
-    private enum Phase { Waiting, Assembling, Settling, Opening, Complete }
+    private enum Phase { Waiting, Assembling, Settling, Opening, ViewingHeritage, ExitingHeritage, Closing, TransitioningToPouch, Complete }
     private static readonly int OpenBook = Animator.StringToHash("OpenBook");
     private static readonly int IdleClosed = Animator.StringToHash("Base Layer.Idle_Closed");
     private static readonly int OpeningComplete = Animator.StringToHash("OpeningComplete");
+    private static readonly int CloseBook = Animator.StringToHash("CloseBook");
+    private static readonly int ClosingComplete = Animator.StringToHash("ClosingComplete");
     private Phase phase;
     private BookPartSocket[] sockets;
     private int step;
@@ -38,18 +41,26 @@ public sealed class BookInteractionManager : MonoBehaviour
 
     public bool IsAssembling => phase == Phase.Assembling;
 
-    private void Awake() => sockets = new[] { coverSocket, pagesSocket, stringsSocket };
+    private void Awake()
+    {
+        sockets = new[] { coverSocket, pagesSocket, stringsSocket };
+        // The Book slot goes inactive during the swap, before the ready event on the second rise.
+        placement.OnPouchInteractionReady.AddListener(OnPouchReady);
+    }
 
     private void OnEnable()
     {
         foreach (BookPartSocket socket in sockets)
             socket.selectEntered.AddListener(OnSocketSelected);
+        heritageUI.ExitRequested += ExitHeritage;
     }
 
     private void OnDisable()
     {
         foreach (BookPartSocket socket in sockets)
             socket.selectEntered.RemoveListener(OnSocketSelected);
+        heritageUI.ExitRequested -= ExitHeritage;
+        HideHeritage();
         if (settling != null)
         {
             StopCoroutine(settling);
@@ -59,6 +70,8 @@ public sealed class BookInteractionManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (placement != null)
+            placement.OnPouchInteractionReady.RemoveListener(OnPouchReady);
         if (heritageCanvas != null && heritageCanvas.transform.parent == null)
             Destroy(heritageCanvas.gameObject);
     }
@@ -89,7 +102,7 @@ public sealed class BookInteractionManager : MonoBehaviour
 
     public void ResetAssembly()
     {
-        if (phase == Phase.Waiting && transform.parent == null)
+        if ((phase == Phase.Waiting && transform.parent == null) || phase >= Phase.ExitingHeritage)
             return;
         phase = Phase.Assembling;
         step = 0;
@@ -99,13 +112,10 @@ public sealed class BookInteractionManager : MonoBehaviour
             settling = null;
         }
         touchInteractor.CancelDrag();
-        heritageCanvas.gameObject.SetActive(false);
-        heritageCanvas.transform.SetParent(transform, false);
+        HideHeritage();
         if (animatedBook.activeSelf)
         {
-            animator.Rebind();
-            animator.Play(IdleClosed, 0, 0f);
-            animator.Update(0f);
+            ResetAnimator();
             animatedBook.SetActive(false);
         }
         assemblyStage.SetActive(true);
@@ -161,6 +171,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         assemblyStage.SetActive(false);
         phase = Phase.Opening;
         animatedBook.SetActive(true);
+        ResetAnimator();
         animator.SetTrigger(OpenBook);
     }
 
@@ -168,10 +179,62 @@ public sealed class BookInteractionManager : MonoBehaviour
     {
         if (phase != Phase.Opening)
             return;
-        phase = Phase.Complete;
+        phase = Phase.ViewingHeritage;
         animator.SetBool(OpeningComplete, true);
         // Overlay canvases render at the scene root, independently of the AR pedestal.
         heritageCanvas.transform.SetParent(null, false);
-        heritageCanvas.gameObject.SetActive(true);
+        heritageUI.Show();
+    }
+
+    private void ExitHeritage()
+    {
+        if (phase != Phase.ViewingHeritage)
+            return;
+        phase = Phase.ExitingHeritage;
+        heritageUI.FadeOut(BeginClosing);
+    }
+
+    private void BeginClosing()
+    {
+        if (phase != Phase.ExitingHeritage)
+            return;
+        HideHeritage();
+        phase = Phase.Closing;
+        animator.SetTrigger(CloseBook);
+    }
+
+    public void OnBookClosingComplete()
+    {
+        if (phase != Phase.Closing || !placement.CanInteractWithBook || !placement.IsPlacementConfirmed)
+            return;
+        phase = Phase.TransitioningToPouch;
+        animator.SetTrigger(ClosingComplete);
+        placement.CompleteBookInteraction();
+    }
+
+    private void OnPouchReady()
+    {
+        if (phase == Phase.TransitioningToPouch)
+            phase = Phase.Complete;
+    }
+
+    private void HideHeritage()
+    {
+        if (heritageUI == null)
+            return;
+        heritageUI.HideImmediately();
+        if (heritageCanvas.transform.parent == null)
+            heritageCanvas.transform.SetParent(transform, false);
+    }
+
+    private void ResetAnimator()
+    {
+        animator.Rebind();
+        animator.ResetTrigger(OpenBook);
+        animator.ResetTrigger(CloseBook);
+        animator.ResetTrigger(ClosingComplete);
+        animator.SetBool(OpeningComplete, false);
+        animator.Play(IdleClosed, 0, 0f);
+        animator.Update(0f);
     }
 }

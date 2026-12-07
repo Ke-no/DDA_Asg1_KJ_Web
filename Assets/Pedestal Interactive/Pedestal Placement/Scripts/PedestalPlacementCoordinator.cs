@@ -40,6 +40,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
     [SerializeField] private Button confirmPositionButton;
     [SerializeField] private GameObject moveInstructions;
     [SerializeField] private TMP_Text placementStatus;
+    [SerializeField] private GameObject placementStatusPanel;
 
     [Header("Timing")]
     [SerializeField, Min(0.1f)] private float floorRetryInterval = 0.3f;
@@ -291,10 +292,16 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         SetState(ExperienceState.MovingPedestal);
     }
 
+    public void FinishMoveMode()
+    {
+        if (isActiveAndEnabled && state == ExperienceState.MovingPedestal)
+            SetState(ExperienceState.AwaitingPlacement);
+    }
+
     public async void ConfirmPlacement()
     {
         if (!isActiveAndEnabled || spawner == null || !spawner.CanTrackFloor
-            || (state != ExperienceState.AwaitingPlacement && state != ExperienceState.MovingPedestal))
+            || state != ExperienceState.AwaitingPlacement)
             return;
 
         int version = runVersion;
@@ -387,20 +394,22 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
                 ? "Brightness could not be restored. Restart the experience to try again."
                 : lockedPaintingRotation.HasValue ? DefaultScanPrompt : ScanPaintingPrompt;
         if (placementPanel != null)
-            placementPanel.SetActive(awaiting || moving || confirming);
+            placementPanel.SetActive(awaiting);
         if (movePedestalButton != null)
             movePedestalButton.interactable = awaiting && tracking;
         if (confirmPositionButton != null)
-            confirmPositionButton.interactable = (awaiting || moving) && tracking;
+            confirmPositionButton.interactable = awaiting && tracking;
         if (moveInstructions != null)
             moveInstructions.SetActive(moving);
         if (placementStatus != null)
         {
             string message = confirming ? "Securing pedestal position..."
-                : (awaiting || moving) && !tracking ? "Tracking paused. Point your device toward the floor."
-                : statusNote ?? string.Empty;
+                : awaiting ? (!tracking ? "Tracking paused. Point your device toward the floor."
+                    : statusNote ?? string.Empty)
+                : string.Empty;
             placementStatus.text = message;
-            placementStatus.gameObject.SetActive(message.Length != 0);
+            GameObject statusPanel = placementStatusPanel != null ? placementStatusPanel : placementStatus.gameObject;
+            statusPanel.SetActive(message.Length != 0);
         }
     }
 
