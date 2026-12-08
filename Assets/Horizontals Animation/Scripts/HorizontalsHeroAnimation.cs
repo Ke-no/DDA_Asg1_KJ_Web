@@ -4,12 +4,6 @@ using UnityEngine.Events;
 using System.Collections;
 using Unity.XR.CoreUtils;
 
-
-
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
-
 public class HorizontalsHeroAnimation : MonoBehaviour
 {
     [Header("References")]
@@ -68,7 +62,6 @@ public class HorizontalsHeroAnimation : MonoBehaviour
 
     private bool isPlaying;
     private bool hasCompleted;
-    private bool inputReady;
 
     private ARBackgroundDimmer envDimmer;
 
@@ -106,81 +99,13 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         ResetAnimation();
     }
 
-    private void Update()
+    public bool CanAim => isActiveAndEnabled && !isPlaying && !hasCompleted
+        && overlayCollider != null && overlayCollider.enabled && overlayCollider.gameObject.activeInHierarchy;
+
+    public bool TryAim(Ray ray, float maxDistance, out RaycastHit hit)
     {
-        if (arCamera == null)
-            arCamera = Camera.main;
-
-        if (!isPlaying && !hasCompleted)
-            DetectTap();
-    }
-
-    private void DetectTap()
-    {
-        if (arCamera == null || overlayCollider == null)
-            return;
-
-#if ENABLE_INPUT_SYSTEM
-
-        if (!inputReady)
-        {
-            bool touchHeld = Touchscreen.current != null
-                && Touchscreen.current.primaryTouch.press.isPressed;
-            bool mouseHeld = Mouse.current != null && Mouse.current.leftButton.isPressed;
-            inputReady = !touchHeld && !mouseHeld;
-            return;
-        }
-
-        if (Touchscreen.current != null &&
-            Touchscreen.current.primaryTouch.press
-                .wasPressedThisFrame)
-        {
-            TryTap(
-                Touchscreen.current.primaryTouch.position
-                    .ReadValue()
-            );
-
-            return;
-        }
-
-        if (Mouse.current != null &&
-            Mouse.current.leftButton.wasPressedThisFrame)
-        {
-            TryTap(Mouse.current.position.ReadValue());
-        }
-
-#elif ENABLE_LEGACY_INPUT_MANAGER
-
-        if (!inputReady)
-        {
-            inputReady = Input.touchCount == 0 && !Input.GetMouseButton(0);
-            return;
-        }
-
-        if (Input.touchCount > 0)
-        {
-            Touch touch = Input.GetTouch(0);
-
-            if (touch.phase == TouchPhase.Began)
-                TryTap(touch.position);
-        }
-        else if (Input.GetMouseButtonDown(0))
-        {
-            TryTap(Input.mousePosition);
-        }
-
-#endif
-    }
-
-    private void TryTap(Vector2 screenPosition)
-    {
-        Ray ray = arCamera.ScreenPointToRay(screenPosition);
-
-        if (overlayCollider.Raycast(
-            ray, out RaycastHit hit, 100f))
-        {
-            PlayAnimation();
-        }
+        hit = default;
+        return CanAim && overlayCollider.Raycast(ray, out hit, maxDistance);
     }
 
     [ContextMenu("Play Animation")]
@@ -420,7 +345,6 @@ public class HorizontalsHeroAnimation : MonoBehaviour
 
         isPlaying = false;
         hasCompleted = false;
-        inputReady = false;
         elapsed = 0f;
 
         if (strips != null)
@@ -449,7 +373,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         ResetAnimation();
     }
 
-        private IEnumerator FadeOut()
+    private IEnumerator FadeOut()
     {
         float timer = 0f;
 

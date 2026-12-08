@@ -303,6 +303,11 @@ public static class BookBindingAuthoring
             Require(socket.interactionManager != null && socket.Part.interactionManager == socket.interactionManager
                 && socket.Part.GetComponent<Rigidbody>().isKinematic, "Incomplete XR wiring on " + socket.name);
         Require(SceneComponents<EventSystem>().Length == 1, "The scene must share one EventSystem.");
+        var aim = new SerializedObject(SceneComponent<ExperienceAimInput>());
+        Require(Reference<Camera>(aim, "arCamera") == Reference<Camera>(manager, "arCamera")
+            && Reference<BookInteractionManager>(aim, "book") == manager.targetObject
+            && Reference<AimReticle>(aim, "reticlePrefab") != null,
+            "Shared spatial input must use the book, the AR camera and the reticle prefab.");
         var coordinator = Reference<PedestalPlacementCoordinator>(manager, "placement");
         Require(Enumerable.Range(0, coordinator.OnBookInteractionReady.GetPersistentEventCount()).Any(i =>
             coordinator.OnBookInteractionReady.GetPersistentMethodName(i) == nameof(BookInteractionManager.BeginAfterPlacement)),

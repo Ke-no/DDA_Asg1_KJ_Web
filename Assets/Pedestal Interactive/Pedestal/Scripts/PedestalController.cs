@@ -32,8 +32,7 @@ public class PedestalController : MonoBehaviour
     {
         raisedPosition = pedestalPivot.localPosition;
 
-        loweredPosition = raisedPosition
-            - Vector3.up * descentDistance;
+        loweredPosition = raisedPosition - Vector3.up * descentDistance;
 
         book.SetActive(true);
         pouch.SetActive(false);
@@ -63,8 +62,7 @@ public class PedestalController : MonoBehaviour
     [ContextMenu("Transition To Pouch")]
     public void TransitionToPouch()
     {
-        if (!Application.isPlaying || isMoving ||
-            !isRaised || pouch.activeSelf)
+        if (!Application.isPlaying || isMoving || !isRaised || pouch.activeSelf)
             return;
 
         StartCoroutine(TransitionRoutine());
@@ -76,8 +74,7 @@ public class PedestalController : MonoBehaviour
 
         pedestalPivot.gameObject.SetActive(true);
 
-        yield return MovePedestal(
-            raisedPosition, raiseDuration);
+        yield return MovePedestal(raisedPosition, raiseDuration);
 
         isRaised = true;
         isMoving = false;
@@ -89,8 +86,7 @@ public class PedestalController : MonoBehaviour
     {
         isMoving = true;
 
-        yield return MovePedestal(
-            loweredPosition, lowerDuration);
+        yield return MovePedestal(loweredPosition, lowerDuration);
 
         pedestalPivot.gameObject.SetActive(false);
 
@@ -104,35 +100,23 @@ public class PedestalController : MonoBehaviour
     {
         isMoving = true;
 
-        // Lower the pedestal.
-        yield return MovePedestal(
-            loweredPosition, lowerDuration);
+        yield return MovePedestal(loweredPosition, lowerDuration);
 
         pedestalPivot.gameObject.SetActive(false);
 
         isRaised = false;
         onPedestalLowered?.Invoke();
 
-        // Replace the book with the pouch.
+        // Change slots while the whole pivot is hidden under the floor.
         book.SetActive(false);
         pouch.SetActive(true);
 
         onItemSwapped?.Invoke();
 
-        // Raise the pedestal again.
-        pedestalPivot.gameObject.SetActive(true);
-
-        yield return MovePedestal(
-            raisedPosition, raiseDuration);
-
-        isRaised = true;
-        isMoving = false;
-
-        onPedestalRaised?.Invoke();
+        yield return RaiseRoutine();
     }
 
-    private IEnumerator MovePedestal(
-        Vector3 target, float duration)
+    private IEnumerator MovePedestal(Vector3 target, float duration)
     {
         Vector3 start = pedestalPivot.localPosition;
 
@@ -146,8 +130,7 @@ public class PedestalController : MonoBehaviour
             float t = Mathf.Clamp01(elapsed / duration);
             float easedT = easing.Evaluate(t);
 
-            pedestalPivot.localPosition =
-                Vector3.Lerp(start, target, easedT);
+            pedestalPivot.localPosition = Vector3.Lerp(start, target, easedT);
 
             yield return null;
         }

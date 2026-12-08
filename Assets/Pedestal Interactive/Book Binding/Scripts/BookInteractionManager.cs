@@ -40,6 +40,8 @@ public sealed class BookInteractionManager : MonoBehaviour
     private Coroutine settling;
 
     public bool IsAssembling => phase == Phase.Assembling;
+    public BookTouchInteractor TouchInteractor => touchInteractor;
+    public float DragRayDistance => arCamera != null ? arCamera.farClipPlane : 100f;
 
     private void Awake()
     {
@@ -96,7 +98,7 @@ public sealed class BookInteractionManager : MonoBehaviour
 
         transform.SetParent(spawnPoint, false);
         transform.SetLocalPositionAndRotation(pedestalLocalOffset, Quaternion.identity);
-        touchInteractor.SetCamera(interactionCamera);
+        arCamera = interactionCamera;
         ResetAssembly();
     }
 
@@ -127,7 +129,7 @@ public sealed class BookInteractionManager : MonoBehaviour
     public BookPartSocket FindGrabbable(Ray ray)
     {
         BookPartSocket nearest = null;
-        float distance = arCamera != null ? arCamera.farClipPlane : 100f;
+        float distance = DragRayDistance;
         foreach (BookPartSocket socket in sockets)
         {
             if (!socket.IsPlaced && socket.GrabCollider.Raycast(ray, out RaycastHit hit, distance))

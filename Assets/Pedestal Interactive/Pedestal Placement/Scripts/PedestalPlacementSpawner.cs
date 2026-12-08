@@ -1,19 +1,11 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
-using UnityEngine.UI;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
 public sealed class PedestalPlacementSpawner : MonoBehaviour
 {
-
-    /*Whole code to be controlled by PedestalPlacementCoordinator.cs 
-    This script is responsible for spawning and managing the pedestal placement process.*/
-    
     public enum ConfirmationResult { Confirmed, InvalidPosition, AnchorFailed, Cancelled }
 
     [Header("Scene References")]
@@ -23,8 +15,6 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
     [SerializeField] private ARRaycastManager raycastManager;
     [SerializeField] private ARAnchorManager anchorManager;
     [SerializeField] private PedestalController pedestalPrefab;
-    [SerializeField] private GraphicRaycaster placementRaycaster;
-    [SerializeField] private EventSystem eventSystem;
 
     [Header("Floor Search")]
     [SerializeField, Min(0.2f)] private float spawnDistance = 1.3f;
@@ -34,9 +24,6 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
     [SerializeField, Min(0.1f)] private float minimumPlaneDimension = 0.8f;
     [SerializeField, Min(0.05f)] private float footprintRadius = 0.28f;
     [SerializeField, Min(0.01f)] private float floorHeightTolerance = 0.2f;
-
-    [Header("Dragging")]
-    [SerializeField, Min(0f)] private float dragThresholdPixels = 12f;
 
 #if UNITY_EDITOR
     [Header("Editor Only")]
@@ -51,8 +38,6 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
 
     private const float ConfirmHeightTolerance = 0.06f;
     private readonly List<ARRaycastHit> hits = new(16);
-    private readonly List<RaycastResult> uiHits = new(8);
-    private PointerEventData pointerEvent;
     private Vector3 lastHeading;
     private PedestalController pedestal;
     private Quaternion placementRotation;
@@ -63,13 +48,6 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
     private bool anchorPending;
     private int placementVersion;
     private bool moveMode;
-    private int moveEnabledFrame;
-    private TouchControl capturedTouch;
-    private int capturedTouchId;
-    private bool capturedMouse;
-    private Vector2 pressPosition;
-    private Vector2 lastSamplePosition;
-    private bool pastDragThreshold;
 
     public PedestalController Pedestal => pedestal;
     public Quaternion PlacementRotation => placementRotation;
@@ -94,11 +72,6 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
             if (horizontal.sqrMagnitude >= 0.01f)
                 lastHeading = horizontal.normalized;
         }
-
-        if (moveMode && pedestal != null && !confirmed && !anchorPending && CanTrackFloor)
-            UpdateDrag();
-        else
-            CancelGesture();
     }
 
     private void LateUpdate()
@@ -160,12 +133,7 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
         return true;
     }
 
-    public void SetMoveMode(bool enabled)
-    {
-        moveMode = enabled;
-        moveEnabledFrame = Time.frameCount;
-        CancelGesture();
-    }
+    public void SetMoveMode(bool enabled) => moveMode = enabled;
 
     public async Awaitable<ConfirmationResult> ConfirmAsync()
     {
@@ -327,110 +295,14 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
         return inside;
     }
 
-    private void UpdateDrag()
+    public bool AimMove(Ray ray, bool move)
     {
-        if (capturedTouch != null)
-        {
-            if (!capturedTouch.press.isPressed || capturedTouch.touchId.ReadValue() != capturedTouchId)
-                CancelGesture();
-            else
-                MoveToScreenPoint(capturedTouch.position.ReadValue());
-            return;
-        }
+        if (!moveMode || pedestal == null || confirmed || anchorPending || !CanTrackFloor)
+            return false;
 
-#if UNITY_EDITOR
-        Mouse mouse = Mouse.current;
-        if (capturedMouse)
-        {
-            if (mouse == null || !mouse.leftButton.isPressed || mouse.rightButton.isPressed)
-                CancelGesture();
-            else
-                MoveToScreenPoint(mouse.position.ReadValue());
-            return;
-        }
-#endif
-        if (Time.frameCount <= moveEnabledFrame)
-            return;
-
-        Touchscreen touchscreen = Touchscreen.current;
-        if (touchscreen != null)
-        {
-            TouchControl singleTouch = null;
-            foreach (TouchControl touch in touchscreen.touches)
-            {
-                if (!touch.press.isPressed)
-                    continue;
-                if (singleTouch != null)
-                    return;
-                singleTouch = touch;
-            }
-
-            if (singleTouch != null)
-            {
-                Vector2 position = singleTouch.position.ReadValue();
-                int id = singleTouch.touchId.ReadValue();
-                if (singleTouch.press.wasPressedThisFrame && BeginGesture(position, id))
-                {
-                    capturedTouch = singleTouch;
-                    capturedTouchId = id;
-                }
-                return;
-            }
-        }
-
-#if UNITY_EDITOR
-        if (mouse != null && mouse.leftButton.wasPressedThisFrame && !mouse.rightButton.isPressed
-            && BeginGesture(mouse.position.ReadValue(), -1))
-            capturedMouse = true;
-#endif
-    }
-
-    private bool BeginGesture(Vector2 position, int pointerId)
-    {
-        if (eventSystem != null && placementRaycaster != null)
-        {
-            pointerEvent ??= new PointerEventData(eventSystem);
-            pointerEvent.Reset();
-            pointerEvent.pointerId = pointerId;
-            pointerEvent.position = position;
-            uiHits.Clear();
-            placementRaycaster.Raycast(pointerEvent, uiHits);
-            foreach (RaycastResult hit in uiHits)
-            {
-                Selectable control = hit.gameObject.GetComponentInParent<Selectable>();
-                if (control != null && control.isActiveAndEnabled && control.IsInteractable())
-                    return false;
-            }
-        }
-
-        pressPosition = position;
-        return true;
-    }
-
-    private void CancelGesture()
-    {
-        capturedTouch = null;
-        capturedMouse = false;
-        pastDragThreshold = false;
-    }
-
-    private void MoveToScreenPoint(Vector2 position)
-    {
-        if (!pastDragThreshold)
-        {
-            if ((position - pressPosition).sqrMagnitude < dragThresholdPixels * dragThresholdPixels)
-                return;
-            pastDragThreshold = true;
-        }
-        else if ((position - lastSamplePosition).sqrMagnitude < 0.25f)
-        {
-            return;
-        }
-
-        lastSamplePosition = position;
         hits.Clear();
-        if (!raycastManager.Raycast(position, hits, TrackableType.PlaneWithinPolygon))
-            return;
+        if (!raycastManager.Raycast(ray, hits, TrackableType.PlaneWithinPolygon))
+            return false;
 
         foreach (ARRaycastHit hit in hits)
         {
@@ -438,9 +310,13 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
             if (!IsFloorCandidate(plane, hit.pose.position, true))
                 continue;
 
-            pedestal.transform.position = hit.pose.position;
-            previewPlaneId = hit.trackableId;
-            return;
+            if (move)
+            {
+                pedestal.transform.position = hit.pose.position;
+                previewPlaneId = hit.trackableId;
+            }
+            return true;
         }
+        return false;
     }
 }

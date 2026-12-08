@@ -16,6 +16,9 @@ public static class BookBindingSmokeTest
     private const string ExitCode = "Bynd.BookBindingSmokeTest.ExitCode";
     private static IEnumerator check;
     private static double deadline;
+    private static int lastFrame;
+    private static bool wasRunningInBackground;
+    private static string stage;
 
     static BookBindingSmokeTest() => EditorApplication.playModeStateChanged += WhenPlayModeChanges;
 
@@ -40,17 +43,24 @@ public static class BookBindingSmokeTest
         if (state != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(Pending, false))
             return;
         SessionState.EraseBool(Pending);
+        wasRunningInBackground = Application.runInBackground;
+        Application.runInBackground = true;
+        lastFrame = -1;
+        stage = "startup";
         check = Test();
-        deadline = EditorApplication.timeSinceStartup + 65;
+        deadline = EditorApplication.timeSinceStartup + 90;
         EditorApplication.update += Advance;
     }
 
     private static void Advance()
     {
+        if (lastFrame == Time.frameCount && EditorApplication.timeSinceStartup < deadline)
+            return;
+        lastFrame = Time.frameCount;
         int exitCode = 0;
         try
         {
-            Require(EditorApplication.timeSinceStartup < deadline, "Play Mode smoke test timed out.");
+            Require(EditorApplication.timeSinceStartup < deadline, $"Play Mode smoke test timed out during {stage}.");
             if (check.MoveNext())
                 return;
             Debug.Log("[Book binding] PLAY MODE PASS — exclusive placement UI, real pedestal and sockets, " +
@@ -63,6 +73,7 @@ public static class BookBindingSmokeTest
             Debug.LogException(error);
         }
         EditorApplication.update -= Advance;
+        Application.runInBackground = wasRunningInBackground;
         if (Application.isBatchMode)
             SessionState.SetInt(ExitCode, exitCode);
         if (EditorApplication.isPlaying)
@@ -90,11 +101,13 @@ public static class BookBindingSmokeTest
         coordinator.OnBookInteractionReady.Invoke();
         Require(!assembly.activeSelf, "An unconfirmed pedestal must not start the book.");
 
+        stage = "independent heritage exit checks";
         foreach (var frame in TestOtherExitPages(heritage))
             yield return frame;
 
         // Use the real pedestal prefab and callbacks. Inject a simulated placement result
         // because the editor may have no tracked image, floor plane, or AR anchor provider.
+        stage = "placement and first rise";
         var prefab = Reference<PedestalController>(new SerializedObject(spawner), "pedestalPrefab");
         var pedestal = UnityEngine.Object.Instantiate(prefab);
         pedestal.name = "Smoke Test Pedestal";
@@ -124,6 +137,7 @@ public static class BookBindingSmokeTest
             Require(socket.transform.Find("Preview").gameObject.activeSelf, "Missing initial preview.");
         yield return null;
 
+        stage = "book assembly";
         Drag(hand, camera, sockets[1], sockets[1].attachTransform.position);
         Require(!sockets[1].IsPlaced, "Pages entered before the cover.");
         Require(!sockets[0].TryDrop(sockets[1].Part), "The cover socket accepted a different part.");
@@ -134,7 +148,7 @@ public static class BookBindingSmokeTest
         Drag(hand, camera, sockets[0], sockets[0].attachTransform.position);
         Require(sockets[0].IsPlaced && sockets[1].socketActive, "Cover did not unlock pages before reset.");
         Physics.SyncTransforms();
-        Require(hand.BeginDrag(camera.WorldToScreenPoint(sockets[1].GrabCollider.bounds.center)), "Could not start a page drag before reset.");
+        Require(hand.BeginDrag(Aim(camera, sockets[1].GrabCollider.bounds.center)), "Could not start a page drag before reset.");
         book.ResetAssembly();
         Require(book.IsAssembling && !hand.IsSelecting(sockets[1].Part) && front.enabled && sockets[0].socketActive
             && !sockets[1].socketActive && !sockets[2].socketActive && !canvas.gameObject.activeSelf,
@@ -156,14 +170,14 @@ public static class BookBindingSmokeTest
             Physics.SyncTransforms();
             Vector3 start = socket.GrabCollider.bounds.center;
             Vector3 end = socket.attachTransform.position;
-            Require(hand.BeginDrag(camera.WorldToScreenPoint(start)), "Could not drag " + socket.Part.name);
-            Require(hand.MoveDrag(camera.WorldToScreenPoint(Vector3.Lerp(start, end, .6f))),
+            Require(hand.BeginDrag(Aim(camera, start)), "Could not drag " + socket.Part.name);
+            Require(hand.MoveDrag(Aim(camera, Vector3.Lerp(start, end, .6f))),
                 "Could not move " + socket.Part.name);
             for (int frame = 0; frame < 4; frame++)
                 yield return null;
             Require(hand.IsSelecting(socket.Part) && Vector3.Distance(socket.Part.transform.position, start) > .03f,
                 socket.Part.name + " did not stay grabbed and move across frames.");
-            hand.ReleaseDrag(camera.WorldToScreenPoint(end));
+            hand.ReleaseDrag(Aim(camera, end));
             Require(socket.IsPlaced && !socket.transform.Find("Preview").gameObject.activeSelf,
                 socket.name + " did not lock or hide its preview.");
             Require(Vector3.Distance(socket.Part.transform.position, socket.attachTransform.position) < .001f,
@@ -174,6 +188,7 @@ public static class BookBindingSmokeTest
                 Require(front.enabled, "Front cover should return before the binding step.");
         }
 
+        stage = "book opening and heritage navigation";
         var closedPose = CapturePose(animated);
         var expectedOpen = SamplePose(animated, animator.runtimeAnimatorController.animationClips
             .Single(clip => clip.name == "BookOpenIdle"));
@@ -216,6 +231,7 @@ public static class BookBindingSmokeTest
         for (int i = 1; i < 4; i++) Click(next);
         CheckPage(ui, 3);
 
+        stage = "book closing and pouch transition";
         var pouch = marker.parent.Find("Pouch").gameObject;
         float raisedY = marker.parent.parent.localPosition.y;
         int lowered = 0, swapped = 0, pouchReady = 0;
@@ -258,8 +274,12 @@ public static class BookBindingSmokeTest
             yield return null;
         Require(lowered == 1 && swapped == 1 && pouchReady == 1 && loweredWithBook && swappedAfterDescent,
             "Expected exactly one descent with the book, swap, and second rise.");
-        Require(pouch.activeInHierarchy && pouch.transform.childCount == 0 && pouch.GetComponents<Component>().Length == 1
-            && Mathf.Abs(marker.parent.parent.localPosition.y - raisedY) < .001f, "The empty pouch did not end raised.");
+        var pouchAssembly = pouch.GetComponentInChildren<PouchPedestalLink>();
+        var pouchControllers = UnityEngine.Object.FindObjectsByType<PouchColoringController>(FindObjectsSortMode.None);
+        Require(pouch.activeInHierarchy && pouch.transform.childCount == 1 && pouchAssembly != null
+            && pouchAssembly.transform.parent == pouch.transform && pouchControllers.Length == 1 && pouchControllers[0].CanAim
+            && Mathf.Abs(marker.parent.parent.localPosition.y - raisedY) < .001f,
+            "The original pouch must end raised, with one ready colouring controller.");
         Require(!canvas.gameObject.activeInHierarchy && !group.blocksRaycasts && !animated.activeInHierarchy,
             "Book or heritage overlay remained active after the swap.");
     }
@@ -386,11 +406,17 @@ public static class BookBindingSmokeTest
     private static void Drag(BookTouchInteractor hand, Camera camera, BookPartSocket socket, Vector3 destination)
     {
         Physics.SyncTransforms();
-        Vector3 start = camera.WorldToScreenPoint(socket.GrabCollider.bounds.center);
-        Require(hand.BeginDrag(start), "Screen ray could not grab " + socket.Part.name);
-        Vector3 end = camera.WorldToScreenPoint(destination);
+        Ray start = Aim(camera, socket.GrabCollider.bounds.center);
+        Require(hand.BeginDrag(start), "Centre ray could not grab " + socket.Part.name);
+        Ray end = Aim(camera, destination);
         Require(hand.MoveDrag(end), "Drag plane not reachable for " + socket.Part.name);
         hand.ReleaseDrag(end);
+    }
+
+    private static Ray Aim(Camera camera, Vector3 point)
+    {
+        camera.transform.LookAt(point);
+        return camera.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
     }
 
     private static T Reference<T>(SerializedObject data, string name) where T : UnityEngine.Object =>

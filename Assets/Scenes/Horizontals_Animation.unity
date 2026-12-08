@@ -1626,7 +1626,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Drag the pedestal to move
+  m_text: Aim at the floor and hold to move
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d1728ba5990034831bbe01f3a2578b70, type: 2}
   m_sharedMaterial: {fileID: 4687939059374929122, guid: d1728ba5990034831bbe01f3a2578b70, type: 2}
@@ -1763,8 +1763,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Drag to move the pedestal to a suitable position within your reach before
-    continuing.
+  m_text: Choose Move to aim at another spot on the floor.
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d1728ba5990034831bbe01f3a2578b70, type: 2}
   m_sharedMaterial: {fileID: 4687939059374929122, guid: d1728ba5990034831bbe01f3a2578b70, type: 2}
@@ -1855,6 +1854,7 @@ GameObject:
   - component: {fileID: 1429305198}
   - component: {fileID: 1429305197}
   - component: {fileID: 1429305196}
+  - component: {fileID: 811388211918090477}
   m_Layer: 0
   m_Name: PedestalPlacementSystem
   m_TagString: Untagged
@@ -1926,8 +1926,6 @@ MonoBehaviour:
   raycastManager: {fileID: 1598278751}
   anchorManager: {fileID: 1850713523}
   pedestalPrefab: {fileID: 4021278790157374404, guid: 67b9027f3340c1244a2abe59f919a67e, type: 3}
-  placementRaycaster: {fileID: 1912686685}
-  eventSystem: {fileID: 215894950}
   spawnDistance: 1.3
   searchStep: 0.35
   minimumCameraHeight: 0.65
@@ -1935,7 +1933,6 @@ MonoBehaviour:
   minimumPlaneDimension: 0.8
   footprintRadius: 0.28
   floorHeightTolerance: 0.2
-  dragThresholdPixels: 12
   bypassAnchorInEditor: 0
 --- !u!4 &1429305198
 Transform:
@@ -2316,6 +2313,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 2512387470319625105, guid: 48cb3fb68c91eb94999fd99957eb0cae, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2512387470319625105, guid: 48cb3fb68c91eb94999fd99957eb0cae, type: 3}
       propertyPath: m_EnableUIInteraction
       value: 0
@@ -2983,6 +2984,21 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
+--- !u!114 &811388211918090477
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1429305195}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ffff22e5e11040fcb26dd059695bb950, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ExperienceAimInput
+  arCamera: {fileID: 1598278753}
+  book: {fileID: 809696632}
+  reticlePrefab: {fileID: 6901908769085136114, guid: 5cb6f70284bc4fb0aeb4696983a3d05d, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

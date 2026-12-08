@@ -27,13 +27,19 @@ public sealed class BookPartSocket : XRSocketInteractor
         ReferenceEquals(interactable, part) && (acceptingRelease || IsSelecting(part))
         && base.CanSelect(interactable);
 
-    public bool TryDrop(XRGrabInteractable releasedPart)
+    public bool CanDropAt(Vector3 partPosition)
     {
-        if (!socketActive || IsPlaced || releasedPart != part || part.isSelected)
+        if (!socketActive || IsPlaced)
             return false;
 
-        Vector3 anchor = part.GetAttachTransform(this).position;
-        if ((dropZone.ClosestPoint(anchor) - anchor).sqrMagnitude > 0.000001f)
+        Vector3 attachOffset = part.GetAttachTransform(this).position - part.transform.position;
+        Vector3 anchor = partPosition + attachOffset;
+        return (dropZone.ClosestPoint(anchor) - anchor).sqrMagnitude <= .000001f;
+    }
+
+    public bool TryDrop(XRGrabInteractable releasedPart)
+    {
+        if (releasedPart != part || part.isSelected || !CanDropAt(part.transform.position))
             return false;
 
         acceptingRelease = true;

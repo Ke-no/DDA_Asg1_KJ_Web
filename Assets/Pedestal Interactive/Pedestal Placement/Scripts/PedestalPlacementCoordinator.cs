@@ -9,12 +9,9 @@ using UnityEngine.XR.ARSubsystems;
 
 public sealed class PedestalPlacementCoordinator : MonoBehaviour
 {
-    /*Handles the pedestal code.
-    detects when the painting is fully constructed, directs and carries out one code at a time in sequence from the two other scripts.
-    prevents code from prematurely running and keeping the game state consistent.*/
-    
     private sealed class TrackedPainting
     {
+        public ARTrackedImage Image;
         public Quaternion? Rotation;
         public HorizontalsHeroAnimation Hero;
         public UnityAction Finished;
@@ -76,6 +73,26 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
     public UnityEvent OnPlacementConfirmed => onPlacementConfirmed;
     public UnityEvent OnBookInteractionReady => onBookInteractionReady;
     public UnityEvent OnPouchInteractionReady => onPouchInteractionReady;
+
+    public HorizontalsHeroAnimation FindAimedHero(Ray ray, float distance, out bool hasPainting)
+    {
+        hasPainting = false;
+        HorizontalsHeroAnimation nearest = null;
+        foreach (TrackedPainting painting in trackedPaintings.Values)
+        {
+            if (painting.Image == null || painting.Image.trackingState != TrackingState.Tracking
+                || painting.Hero == null || !painting.Hero.CanAim)
+                continue;
+
+            hasPainting = true;
+            if (painting.Hero.TryAim(ray, distance, out RaycastHit hit))
+            {
+                nearest = painting.Hero;
+                distance = hit.distance;
+            }
+        }
+        return nearest;
+    }
 
     private void OnEnable()
     {
@@ -177,7 +194,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
 
         if (!trackedPaintings.TryGetValue(image.trackableId, out TrackedPainting painting))
         {
-            painting = new TrackedPainting();
+            painting = new TrackedPainting { Image = image };
             trackedPaintings.Add(image.trackableId, painting);
         }
         CachePaintingRotation(image, painting);

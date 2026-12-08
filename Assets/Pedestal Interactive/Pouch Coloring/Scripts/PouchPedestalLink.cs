@@ -1,4 +1,3 @@
-using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.XR.ARFoundation;
@@ -34,12 +33,12 @@ public sealed class PouchPedestalLink : MonoBehaviour
         gameObject.SetActive(false);
         var coordinator = FindInScene<PedestalPlacementCoordinator>();
         var imageManager = FindInScene<ARTrackedImageManager>();
-        var camera = imageManager != null ? imageManager.GetComponent<XROrigin>()?.Camera : null;
-        if (interactionPrefab == null || coordinator == null || camera == null
+        var input = coordinator != null ? coordinator.GetComponent<ExperienceAimInput>() : null;
+        if (interactionPrefab == null || input == null || imageManager == null
             || big == null || medium == null || small == null
             || !big.IsConfigured || !medium.IsConfigured || !small.IsConfigured)
         {
-            Debug.LogError("Pouch colouring needs the controller prefab, three body targets, and the scene's pedestal and AR rig.", this);
+            Debug.LogError("Pouch colouring needs the controller prefab, three body targets, and the scene's shared aim input and AR rig.", this);
             return;
         }
 
@@ -53,7 +52,9 @@ public sealed class PouchPedestalLink : MonoBehaviour
         interaction.name = interactionPrefab.name;
         if (interaction.gameObject.scene != gameObject.scene)
             SceneManager.MoveGameObjectToScene(interaction.gameObject, gameObject.scene);
-        if (!interaction.Initialize(this, coordinator, imageManager, camera))
+        if (interaction.Initialize(this, coordinator, imageManager))
+            input.RegisterPouches(interaction);
+        else
             Destroy(interaction.gameObject);
     }
 
