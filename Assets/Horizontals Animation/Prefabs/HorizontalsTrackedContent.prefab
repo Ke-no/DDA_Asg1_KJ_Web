@@ -11015,7 +11015,7 @@ MonoBehaviour:
   verticalSpread: 0.8
   totalDuration: 17
   flightDuration: 4
-  initialDelay: 1
+  initialDelay: 0.6
   stretchAmount: 2.5
   rotationAmount: 180
   fadeDuration: 1.5
