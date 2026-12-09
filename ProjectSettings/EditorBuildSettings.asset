@@ -23,6 +23,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/ChangePasswordScene.unity
     guid: d298d6e1f71fa8e4f81d235f0dedb28d
+  - enabled: 1
+    path: Assets/Scenes/Horizontals_Animation.unity
+    guid: 7b94d7e4153c77f4a8d612c69839f0fc
+  - enabled: 1
+    path: Assets/Scenes/LeaderboardScene.unity
+    guid: fc8a952eef21f9a41ae9ee8efb4d7cae
   m_configObjects:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 6ee72d15cf39dd748a13eac57397b9af, type: 2}
     UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: 0465d33c6aee55f44b0237db8b0e0259, type: 2}

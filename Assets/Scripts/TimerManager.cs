@@ -1,0 +1,307 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Firebase.Auth;
+using Firebase.Database;
+using Firebase.Extensions;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class TimerManager : MonoBehaviour
+{
+    public static TimerManager Instance {get; private set;}
+
+    [Header("UI References")]
+    public GameObject timerCanvas;
+    public TMP_Text totalTimeText;
+    public TMP_Text sessionTimeText;
+
+    [Header("Scene Settings")]
+    [SerializeField] private string timerSceneName = "StartScreenScene";
+
+    [Header("Sync Settings")]
+    [SerializeField]
+    private float syncIntervalSeconds = 30f;
+
+    private FirebaseAuth auth;
+    private DatabaseReference dbRef;
+    private string currentUserId;
+    private double totalSeconds;
+    private double sessionSeconds;
+    private bool isTimerRunning;
+    private bool isSaving;
+    private float syncTimer;
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+
+    private void Start()
+    {
+        auth = FirebaseAuth.DefaultInstance;
+        dbRef = FirebaseDatabase.DefaultInstance.RootReference;
+
+        auth.StateChanged += OnAuthStateChanged;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+
+        UpdateTimerVisibility(SceneManager.GetActiveScene().name);
+
+        if (auth.CurrentUser != null)
+            StartUserSession(auth.CurrentUser.UserId);
+        else
+            ResetTimer();
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+
+        if (auth != null)
+            auth.StateChanged -= OnAuthStateChanged;
+        
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        UpdateTimerVisibility(scene.name);
+    }
+
+    private void UpdateTimerVisibility(string sceneName)
+    {
+        if (timerCanvas != null)
+            timerCanvas.SetActive(sceneName == timerSceneName);
+    }
+
+    private void OnAuthStateChanged(object sender, EventArgs e)
+    {
+        if (auth.CurrentUser != null)
+        {
+            string userId = auth.CurrentUser.UserId;
+
+            if (currentUserId != userId)
+                StartUserSession(userId);
+        }
+        else
+        {
+            ResetTimer();
+        }
+    }
+
+    private void StartUserSession(string userId)
+    {
+        currentUserId = userId;
+        totalSeconds = 0;
+        sessionSeconds = 0;
+        syncTimer = 0f;
+        isTimerRunning = false;
+
+        UpdateTimerUI();
+
+        dbRef.Child("users")
+        .Child(userId)
+        .Child("totalPlaytimeSeconds")
+        .GetValueAsync()
+        .ContinueWithOnMainThread(task =>
+        {
+            if (task.IsFaulted || task.IsCanceled)
+            {
+                Debug.LogWarning("Failed to load playtime: " + task.Exception);
+                return;
+            }
+
+            double saved = 0;
+
+            if (task.Result.Exists)
+            double.TryParse(task.Result.Value.ToString(), out saved);
+
+            if (auth.CurrentUser != null && auth.CurrentUser.UserId == userId && currentUserId == userId)
+            {
+                totalSeconds = saved;
+                isTimerRunning = true;
+
+                UpdateTimerUI();
+
+                Debug.Log("Timer started successfully.");
+            }
+        });
+    }
+
+    private void Update()
+    {
+        if (!isTimerRunning || string.IsNullOrEmpty(currentUserId))
+        return;
+
+        double delta = Time.unscaledDeltaTime;
+        totalSeconds += delta;
+        sessionSeconds += delta;
+
+        UpdateTimerUI();
+
+        syncTimer += Time.unscaledDeltaTime;
+
+        if (syncTimer >= syncIntervalSeconds)
+        {
+            syncTimer = 0f;
+
+            SavePlaytimeToFirebase(
+                currentUserId,
+                totalSeconds,
+                sessionSeconds
+            );
+        }
+    }
+
+    private void SavePlaytimeToFirebase(
+        string userId,
+        double total,
+        double session)
+    {
+        if (string.IsNullOrEmpty(userId) || dbRef == null)
+        return;
+
+        var updates = new Dictionary<string, object>
+        {
+            {"totalPlaytimeSeconds", (long)Math.Floor(total) },
+            {"lastSessionSeconds", (long)Math.Floor(session)}
+        };
+
+        dbRef.Child("users")
+            .Child(userId)
+            .UpdateChildrenAsync(updates)
+            .ContinueWithOnMainThread(task =>
+            {
+                if (task.IsFaulted || task.IsCanceled)
+                Debug.LogWarning("Playtime sync failed: " + task.Exception);
+            });
+    }
+
+    public IEnumerator SaveCurrentPlaytimeCoroutine()
+    {
+        if (!isTimerRunning || string.IsNullOrEmpty(currentUserId))
+        yield break;
+
+        string userId = currentUserId;
+
+        var updates = new Dictionary<string, object>
+        {
+            {"totalPlaytimeSeconds", (long)Math.Floor(totalSeconds)},
+            {"lastSessionSeconds", (long)Math.Floor(sessionSeconds)}
+        };
+
+        var saveTask = dbRef.Child("users")
+            .Child(userId)
+            .UpdateChildrenAsync(updates);
+
+        yield return new WaitUntil(() => saveTask.IsCompleted);
+
+        if(saveTask.IsFaulted || saveTask.IsCanceled)
+            Debug.LogWarning("Leaderboard save failed: " + saveTask.Exception);
+        else
+            Debug.Log("Playtime saved before leaderboard.");
+    }
+
+    public IEnumerator StopAndSaveCoroutine()
+    {
+        if (isSaving)
+            yield break;
+
+        isSaving = true;
+        isTimerRunning = false;
+
+        string userToSave = currentUserId ?? auth?.CurrentUser?.UserId;
+
+        long finalTotal = (long)Math.Floor(totalSeconds);
+        long finalSession = (long)Math.Floor(sessionSeconds);
+
+        if (!string.IsNullOrEmpty(userToSave) && dbRef != null)
+        {
+            var updates = new Dictionary<string, object>
+            {
+                {"totalPlaytimeSeconds", finalTotal},
+                {"lastSessionSeconds", finalSession}
+            };
+
+            var saveTask = dbRef.Child("users")
+                .Child(userToSave)
+                .UpdateChildrenAsync(updates);
+
+            yield return new WaitUntil(() => saveTask.IsCompleted);
+
+            if (saveTask.IsFaulted || saveTask.IsCanceled)
+                Debug.LogWarning("Final save failed: " + saveTask.Exception);
+            else
+                Debug.Log("Final playtime saved.");
+        }
+
+        ResetTimer();
+        isSaving = false;
+        
+    }
+
+    private void OnApplicationPause(bool pauseStatus)
+    {
+        if (pauseStatus && isTimerRunning)
+        {
+            SavePlaytimeToFirebase(
+                currentUserId,
+                totalSeconds,
+                sessionSeconds
+            );
+        }
+    }
+
+    private void OnApplicationQuit()
+    {
+        if (isTimerRunning)
+        {
+            SavePlaytimeToFirebase(
+                currentUserId,
+                totalSeconds,
+                sessionSeconds
+            );
+        }
+    }
+
+    private void ResetTimer()
+    {
+        isTimerRunning = false;
+        currentUserId = null;
+        totalSeconds = 0;
+        sessionSeconds = 0;
+        syncTimer = 0f;
+
+        UpdateTimerUI();
+    }
+
+    private void UpdateTimerUI()
+    {
+        if (totalTimeText != null)
+            totalTimeText.text = "Total: " + FormatTime(totalSeconds);
+        
+        if (sessionTimeText != null)
+            sessionTimeText.text = "Session: " + FormatTime(sessionSeconds);
+    }
+
+    private string FormatTime(double seconds)
+    {
+        TimeSpan time = TimeSpan.FromSeconds(Math.Max(0, seconds));
+
+        return string.Format(
+            "{0:D2}:{1:D2}:{2:D2}",
+            (int)time.TotalHours,
+            time.Minutes,
+            time.Seconds
+        );
+    }
+}

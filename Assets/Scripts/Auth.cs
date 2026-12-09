@@ -1,4 +1,7 @@
-using System.Threading.Tasks;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Firebase;
 using Firebase.Auth;
 using Firebase.Database;
 using Firebase.Extensions;
@@ -17,10 +20,56 @@ public class Auth : MonoBehaviour
 
     [Header("Message")]
     public TMP_Text eventInfo;
+    private FirebaseAuth auth;
+    private bool firebaseReady = false;
 
+    private void Start()
+    {
+        InitializeFirebase();
+    }
+
+    private void InitializeFirebase()
+    {
+        FirebaseApp.CheckAndFixDependenciesAsync()
+        .ContinueWithOnMainThread(task =>
+        {
+            if (task.IsCanceled || task.IsFaulted)
+            {
+                Debug.LogError(task.Exception);
+                ShowMessage("Firebase initialization failed");
+                return;
+            }
+
+            if (task.Result != DependencyStatus.Available)
+            {
+                Debug.LogError("Firebase unavailable: " + task.Result);
+                ShowMessage("Firebase is unavilable");
+                return;
+            }
+
+            auth = FirebaseAuth.DefaultInstance;
+            firebaseReady = true;
+
+            Debug.Log("Firebase initialized successfully");
+        });
+    }
+
+    private bool CheckFirebase()
+    {
+        if (!firebaseReady || auth == null)
+        {
+            ShowMessage("Please wait, Firebase is loading");
+            return false;
+        }
+
+        return true;
+    }
+
+    // Message Handling
     private void ShowMessage(string message)
     {
-        eventInfo.text = $" {message}";
+    if (eventInfo != null)
+        eventInfo.text = message;
     }
 
     private void ClearMessage()
@@ -40,6 +89,41 @@ public class Auth : MonoBehaviour
         }
         return true;
     }
+
+    // Error Handling
+
+    private void ShowFirebaseError(Exception exception)
+    {
+        Debug.LogError(exception);
+
+        string error = exception != null? exception.ToString().ToLower(): "";
+
+        if (error.Contains("wrong-password") || error.Contains("invalid-credential"))
+            ShowMessage("Incorrect email or password");
+
+        else if (error.Contains("invalid-email"))
+            ShowMessage("Invalid email address");
+        
+        else if (error.Contains("user-not-found"))
+            ShowMessage("Account does not exist");
+
+        else if (error.Contains("email-already-in-use"))
+            ShowMessage("Email is already in use");
+
+        else if (error.Contains("weak-password"))
+            ShowMessage("Password is not strong enough");
+        
+        else if (error.Contains("network-request-failed"))
+            ShowMessage("Network error. Check your internet");
+
+        else if (error.Contains("too-many-requests"))
+            ShowMessage("Too many attempts. Try again later");
+        
+        else
+            ShowMessage("Authentication failed. Please try again");
+    }
+
+    // Navigating Scenes
 
     public void GoToSignupScene()
     {
@@ -61,114 +145,149 @@ public class Auth : MonoBehaviour
         SceneManager.LoadScene("StartScreenScene");
     }
 
+    public void GoToCollectionScene()
+    {
+        SceneManager.LoadScene("CollectionScene");
+    }
+
     public void GoToHorizontals_Animation()
     {
         SceneManager.LoadScene("Horizontals_Animation");
     }
 
+    public void GoToLeaderboardScene()
+    {
+        SceneManager.LoadScene("LeaderboardScene");
+    }
+
+    // Signup
 
     public void Signup()
     {
-        if (eventInfo == null)
-        {
-            Debug.LogError("Assign EventInfo in Inspector.");
+        if (!CheckFirebase())
             return;
-        }
-
+        
         if (!CheckFields(emailInput, passwordInput, nameInput))
         return;
 
         string email = emailInput.text.Trim();
         string password = passwordInput.text;
-        string name = nameInput.text.Trim();
+        string playerName = nameInput.text.Trim();
 
         if (password.Length < 6)
         {
-            ShowMessage("Password must be at least 6 characters.");
+            ShowMessage("Password must be at least 6 characters");
             return;
         }
+
         ClearMessage();
 
-        FirebaseAuth.DefaultInstance
-        .CreateUserWithEmailAndPasswordAsync(email, password)
+        auth.CreateUserWithEmailAndPasswordAsync(email, password)
         .ContinueWithOnMainThread(task =>
         {
             if (task.IsCanceled || task.IsFaulted)
             {
-                ShowMessage("Signup failed. Please try again.");
-                Debug.LogError(task.Exception);
+                ShowFirebaseError(task.Exception);
                 return;
             }
 
             FirebaseUser user = task.Result.User;
 
-            var userData = new System.Collections.Generic.Dictionary<string, object>
+            var userData = new Dictionary<string, object>
             {
-                {"name", name},
-                {"email", email}
+                {"name", playerName},
+                {"email", email},
+                {"totalPlaytimeSeconds", 0d},
+                {"lastSessionSeconds", 0d}
             };
 
             FirebaseDatabase.DefaultInstance
-            .GetReference("users")
-            .Child(user.UserId)
-            .SetValueAsync(userData)
-            .ContinueWithOnMainThread(dbTask =>
-            {
-                if (dbTask.IsCanceled || dbTask.IsFaulted)
+                .GetReference("users")
+                .Child(user.UserId)
+                .SetValueAsync(userData)
+                .ContinueWithOnMainThread(dbTask =>
                 {
-                    ShowMessage("Failed to save user data.");
-                    Debug.LogError(dbTask.Exception);
-                    return;
-                }
+                    if (dbTask.IsCanceled || dbTask.IsFaulted)
+                    {
+                        Debug.LogError(dbTask.Exception);
+                        ShowMessage("Failed to save user data");
+                        return;
+                    }
 
-                ShowMessage("Signup Successful");
-                SceneManager.LoadScene("LoadingScreenScene");
-            });
+                    ShowMessage("Sign up Successful");
+                    SceneManager.LoadScene("LoadingScreenScene");
+                });
         });
     }
 
+    // Login
+
     public void Login()
     {
-        if (eventInfo == null)
-        {
-            Debug.LogError("Assign EventInfo in Inspector");
-            return;
-        }
-
-    if (!CheckFields(emailInput, passwordInput))
-        return;
-
-    string email = emailInput.text.Trim();
-    string password = passwordInput.text;
-    ClearMessage();
-
-    FirebaseAuth.DefaultInstance
-    .SignInWithEmailAndPasswordAsync(email, password)
-    .ContinueWithOnMainThread(task =>
-    {
-        if (task.IsCanceled || task.IsFaulted)
-        {
-            ShowMessage("Wrong email or password");
-            Debug.LogError(task.Exception);
-            return;
-        }
-
-        ShowMessage("Login successful");
-        SceneManager.LoadScene("LoadingScreenScene");
-    });
-}
-
-public void ChangePassword()
-    {
-        if (eventInfo == null)
-        {
-            Debug.LogError("Assign EventInfo in Inspector.");
-            return;
-        }
-
-        if (!CheckFields(currentPasswordInput, newPasswordInput))
+        if(!CheckFirebase())
             return;
         
+        if (!CheckFields(emailInput, passwordInput))
+            return;
+
+        string email = emailInput.text.Trim();
+        string password = passwordInput.text;
+
+        ClearMessage();
+
+        auth.SignInWithEmailAndPasswordAsync(email, password)
+            .ContinueWithOnMainThread(task =>
+            {
+                if (task.IsCanceled || task.IsFaulted)
+                {
+                    ShowFirebaseError(task.Exception);
+                    return;
+                }
+
+                FirebaseUser user = task.Result.User;
+
+                Debug.Log("Log in successful " + user.Email);
+                ShowMessage("Log in Successful");
+
+                SceneManager.LoadScene("LoadingScreenScene");
+            });
+    }
+
+    // Logout
+
+    public void Logout()
+    {
+        StartCoroutine(LogoutRoutine());
+    }
+
+    private IEnumerator LogoutRoutine()
+    {
+        if (!CheckFirebase())
+            yield break;
+
+        if (TimerManager.Instance != null)
+        {
+            yield return StartCoroutine(
+                    TimerManager.Instance.StopAndSaveCoroutine()
+            );
+        }
+
+        auth.SignOut();
+        Debug.Log("User Logged out");
+        SceneManager.LoadScene("LoginScene");
+    }
+
+    // Change Password
+
+    public void ChangePassword()
+    {
+        if (!CheckFirebase())
+            return;
+
+        if (!CheckFields(emailInput, currentPasswordInput, newPasswordInput))
+            return;
+
+        string email = emailInput.text.Trim();
         string currentPassword = currentPasswordInput.text;
         string newPassword = newPasswordInput.text;
 
@@ -184,43 +303,85 @@ public void ChangePassword()
             return;
         }
 
-        FirebaseUser user = FirebaseAuth.DefaultInstance.CurrentUser;
+        ClearMessage();
 
-        if (user == null || string.IsNullOrEmpty(user.Email))
+        FirebaseUser user = auth.CurrentUser;
+
+        if (user == null)
         {
-            ShowMessage("Please login first");
+            auth.SignInWithEmailAndPasswordAsync(
+                email, currentPassword
+            ).ContinueWithOnMainThread(loginTask =>
+            {
+                if (loginTask.IsCanceled || loginTask.IsFaulted)
+                {
+                ShowFirebaseError(loginTask.Exception);
+                return;
+                }
+                UpdateUserPassword(
+                    loginTask.Result.User,
+                    newPassword
+                );
+            });
+
             return;
         }
 
-        ClearMessage();
+        if (!string.Equals(
+            user.Email,
+            email,
+            StringComparison.OrdinalIgnoreCase))
+        {
+            ShowMessage("Email doesn't match logged in account");
+            return;
+        }
 
-        Credential credential = EmailAuthProvider.GetCredential(user.Email, currentPassword);
+        Credential credential = EmailAuthProvider.GetCredential(
+            email, currentPassword
+        );
 
         user.ReauthenticateAsync(credential)
-        .ContinueWithOnMainThread(authTask =>
-        {
-            if (authTask.IsCanceled || authTask.IsFaulted)
+            .ContinueWithOnMainThread(authTask =>
             {
-                ShowMessage("Current password is incorrect.");
-                Debug.LogError(authTask.Exception);
-                return;
-            }
+                if (authTask.IsCanceled || authTask.IsFaulted)
+                {
+                    Debug.LogError(authTask.Exception);
+                    ShowMessage("Current password incorrect");
+                    return;
+                }
 
-            user.UpdatePasswordAsync(newPassword).ContinueWithOnMainThread(updateTask =>
+                UpdateUserPassword(user, newPassword);
+            });
+    }
+
+    private void UpdateUserPassword(FirebaseUser user, string newPassword)
+    {
+        if (user == null)
+        {
+            ShowMessage("Authentication failed");
+            return;
+        }
+
+        user.UpdatePasswordAsync(newPassword)
+            .ContinueWithOnMainThread(updateTask =>
             {
                 if (updateTask.IsCanceled || updateTask.IsFaulted)
                 {
-                    ShowMessage("Failed to update password. Please try again");
-                    Debug.LogError(updateTask.Exception);
+                    ShowFirebaseError(updateTask.Exception);
                     return;
                 }
-                ShowMessage("Password changed successfully");
-                Debug.Log("Password updated successfully");
+                
+                ShowMessage("Password changed Successfully");
 
-                currentPasswordInput.text = "";
-                newPasswordInput.text = "";
+                if (currentPasswordInput != null) 
+                    currentPasswordInput.text = "";
+
+                if (newPasswordInput != null) 
+                    newPasswordInput.text = "";
+
+                if (emailInput != null) 
+                    emailInput.text = "";
             });
-        });
     }
 
 }
