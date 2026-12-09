@@ -10,6 +10,7 @@ public sealed class PouchAnimationEvents : MonoBehaviour
 
     private static readonly int PlayCompletion = Animator.StringToHash("PlayCompletion");
     private static readonly int CompletionState = Animator.StringToHash("PouchCompletion");
+    private static readonly int PlayShowcase = Animator.StringToHash("PlayShowcase");
     private bool playing;
 
     public bool IsFinished { get; private set; }
@@ -34,6 +35,7 @@ public sealed class PouchAnimationEvents : MonoBehaviour
 
         playing = false;
         IsFinished = true;
+        animator.SetTrigger(PlayShowcase);
         onPouchAnimationCompleted.Invoke();
     }
 }

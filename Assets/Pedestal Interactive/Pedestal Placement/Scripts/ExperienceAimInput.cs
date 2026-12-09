@@ -35,6 +35,9 @@ public sealed class ExperienceAimInput : MonoBehaviour
     private bool waitForRelease = true;
     private bool focused = true;
     private bool paused;
+    private bool showcaseLocked;
+
+    public bool IsShowcaseLocked => showcaseLocked;
 
     private void Awake()
     {
@@ -55,6 +58,15 @@ public sealed class ExperienceAimInput : MonoBehaviour
     }
 
     public void RegisterPouches(PouchColoringController controller) => pouches = controller;
+
+    public void DisableForShowcase()
+    {
+        showcaseLocked = true;
+        CancelPress();
+        mode = Mode.None;
+        if (reticle != null)
+            reticle.Hide();
+    }
 
     private void LateUpdate()
     {
@@ -122,7 +134,7 @@ public sealed class ExperienceAimInput : MonoBehaviour
 
     private Mode GetMode()
     {
-        if (!focused || paused || !arCamera.isActiveAndEnabled || !coordinator.isActiveAndEnabled)
+        if (showcaseLocked || !focused || paused || !arCamera.isActiveAndEnabled || !coordinator.isActiveAndEnabled)
             return Mode.None;
 
         return coordinator.State switch
