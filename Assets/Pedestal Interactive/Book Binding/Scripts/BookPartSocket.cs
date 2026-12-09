@@ -11,6 +11,7 @@ public sealed class BookPartSocket : XRSocketInteractor
     [SerializeField] private BoxCollider dropZone;
     [SerializeField] private Transform startPose;
     [SerializeField] private GameObject preview;
+    [SerializeField] private AudioSource snapSound;
 
     private bool acceptingRelease;
     private MaterialPropertyBlock previewProperties;
@@ -51,6 +52,7 @@ public sealed class BookPartSocket : XRSocketInteractor
         // The authored part and socket attach points are at their respective origins.
         SetPartPose(attachTransform);
         preview.SetActive(false);
+        ExperienceAudio.Play(snapSound);
         return true;
     }
 

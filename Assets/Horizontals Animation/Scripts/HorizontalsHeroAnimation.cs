@@ -13,6 +13,9 @@ public class HorizontalsHeroAnimation : MonoBehaviour
     [SerializeField] private GameObject spawnGlow;
     [SerializeField] private GameObject tapPrompt;
 
+    [Header("Spatial audio")]
+    [SerializeField] private AudioSource orbSound;
+
     [Header("Position Settings")]
     [SerializeField] private float spawnBehindCamera = 1.5f;
     [SerializeField] private float sideDistance = 1.5f;
@@ -62,6 +65,8 @@ public class HorizontalsHeroAnimation : MonoBehaviour
 
     private bool isPlaying;
     private bool hasCompleted;
+    private bool orbSoundDetached;
+    private float orbSoundVolume;
 
     private ARBackgroundDimmer envDimmer;
 
@@ -157,6 +162,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         {
             spawnGlow.transform.position = spawnPosition;
             spawnGlow.SetActive(true);
+            StartOrbSound();
         }
 
         ShuffleStrips();
@@ -342,6 +348,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         }
 
         SetVisualAlpha(1f);
+        StopOrbSound();
 
         isPlaying = false;
         hasCompleted = false;
@@ -386,11 +393,14 @@ public class HorizontalsHeroAnimation : MonoBehaviour
             float alpha = 1f - Mathf.SmoothStep(0f, 1f, t);
 
             SetVisualAlpha(alpha);
+            if (orbSoundDetached && orbSound != null)
+                orbSound.volume = orbSoundVolume * alpha;
 
             yield return null;
         }
 
         SetVisualAlpha(0f);
+        StopOrbSound();
 
         // Disable all virtual objects after fading.
         foreach (Strip strip in strips)
@@ -410,6 +420,37 @@ public class HorizontalsHeroAnimation : MonoBehaviour
 
         //Fade out the environment
         envDimmer.Restore();
+    }
+
+    private void StartOrbSound()
+    {
+        if (orbSound == null || !orbSound.isActiveAndEnabled || orbSound.clip == null)
+            return;
+
+        // The tracked image can move or the orb can hide while the audio plays.
+        orbSoundVolume = orbSound.volume;
+        orbSound.transform.SetParent(null, true);
+        orbSound.transform.position = spawnPosition;
+        orbSoundDetached = true;
+        ExperienceAudio.Play(orbSound, oneShot: false);
+    }
+
+    private void StopOrbSound()
+    {
+        if (!orbSoundDetached || orbSound == null)
+            return;
+
+        ExperienceAudio.Stop(orbSound);
+        orbSound.volume = orbSoundVolume;
+        orbSound.transform.SetParent(spawnGlow.transform, false);
+        orbSound.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        orbSoundDetached = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (orbSoundDetached && orbSound != null)
+            Destroy(orbSound.gameObject);
     }
 
     private void SetVisualAlpha(float alpha)

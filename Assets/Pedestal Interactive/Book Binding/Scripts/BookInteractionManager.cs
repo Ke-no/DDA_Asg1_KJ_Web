@@ -28,6 +28,10 @@ public sealed class BookInteractionManager : MonoBehaviour
     [SerializeField] private Canvas heritageCanvas;
     [SerializeField] private BookHeritageUI heritageUI;
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource bookReadySound;
+    [SerializeField] private AudioSource bookOpeningSound;
+
     private enum Phase { Waiting, Assembling, Settling, Opening, ViewingHeritage, ExitingHeritage, Closing, TransitioningToPouch, Complete }
     private static readonly int OpenBook = Animator.StringToHash("OpenBook");
     private static readonly int IdleClosed = Animator.StringToHash("Base Layer.Idle_Closed");
@@ -46,6 +50,7 @@ public sealed class BookInteractionManager : MonoBehaviour
     private void Awake()
     {
         sockets = new[] { coverSocket, pagesSocket, stringsSocket };
+        heritageUI.SetButtonAudio(placement.UiPressAudio);
         // The Book slot goes inactive during the swap, before the ready event on the second rise.
         placement.OnPouchInteractionReady.AddListener(OnPouchReady);
     }
@@ -100,6 +105,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         transform.SetLocalPositionAndRotation(pedestalLocalOffset, Quaternion.identity);
         arCamera = interactionCamera;
         ResetAssembly();
+        ExperienceAudio.Play(bookReadySound);
     }
 
     public void ResetAssembly()
@@ -175,6 +181,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         animatedBook.SetActive(true);
         ResetAnimator();
         animator.SetTrigger(OpenBook);
+        ExperienceAudio.Play(bookOpeningSound, oneShot: false);
     }
 
     public void OnBookOpeningComplete()
@@ -182,6 +189,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         if (phase != Phase.Opening)
             return;
         phase = Phase.ViewingHeritage;
+        ExperienceAudio.Stop(bookOpeningSound);
         animator.SetBool(OpeningComplete, true);
         // Overlay canvases render at the scene root, independently of the AR pedestal.
         heritageCanvas.transform.SetParent(null, false);

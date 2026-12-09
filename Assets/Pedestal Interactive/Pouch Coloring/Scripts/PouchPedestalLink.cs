@@ -13,6 +13,7 @@ public sealed class PouchPedestalLink : MonoBehaviour
     [SerializeField] private PouchColorTarget big;
     [SerializeField] private PouchColorTarget medium;
     [SerializeField] private PouchColorTarget small;
+    [SerializeField] private PouchAnimationEvents completionAnimation;
 
     [Header("Pose within the pedestal slot")]
     [SerializeField] private Vector3 localPosition;
@@ -22,6 +23,8 @@ public sealed class PouchPedestalLink : MonoBehaviour
     public PouchColorTarget Big => big;
     public PouchColorTarget Medium => medium;
     public PouchColorTarget Small => small;
+
+    public void BeginCompletion() => completionAnimation?.BeginCompletion();
 
     private void Awake()
     {

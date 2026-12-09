@@ -39,6 +39,9 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
     [SerializeField] private TMP_Text placementStatus;
     [SerializeField] private GameObject placementStatusPanel;
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource uiPressAudio;
+
     [Header("Timing")]
     [SerializeField, Min(0.1f)] private float floorRetryInterval = 0.3f;
     [SerializeField, Min(0.5f)] private float brightnessTimeout = 5f;
@@ -73,6 +76,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
     public UnityEvent OnPlacementConfirmed => onPlacementConfirmed;
     public UnityEvent OnBookInteractionReady => onBookInteractionReady;
     public UnityEvent OnPouchInteractionReady => onPouchInteractionReady;
+    public AudioSource UiPressAudio => uiPressAudio;
 
     public HorizontalsHeroAnimation FindAimedHero(Ray ray, float distance, out bool hasPainting)
     {
@@ -307,12 +311,16 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
 
         statusNote = null;
         SetState(ExperienceState.MovingPedestal);
+        ExperienceAudio.Play(uiPressAudio);
     }
 
     public void FinishMoveMode()
     {
-        if (isActiveAndEnabled && state == ExperienceState.MovingPedestal)
-            SetState(ExperienceState.AwaitingPlacement);
+        if (!isActiveAndEnabled || state != ExperienceState.MovingPedestal)
+            return;
+
+        SetState(ExperienceState.AwaitingPlacement);
+        ExperienceAudio.Play(uiPressAudio);
     }
 
     public async void ConfirmPlacement()
@@ -331,6 +339,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         if (result == PedestalPlacementSpawner.ConfirmationResult.Confirmed)
         {
             SetState(ExperienceState.BookInteraction);
+            spawner.Pedestal.PlayPlacementConfirmed();
             onPlacementConfirmed.Invoke();
             if (CanInteractWithBook)
                 onBookInteractionReady.Invoke();

@@ -100,6 +100,8 @@ GameObject:
   m_Component:
   - component: {fileID: 2026454961617555459}
   - component: {fileID: 1368022637595483300}
+  - component: {fileID: 4719436149615940124}
+  - component: {fileID: 7141169808862212409}
   m_Layer: 0
   m_Name: Pouches
   m_TagString: Untagged
@@ -142,9 +144,48 @@ MonoBehaviour:
   big: {fileID: 2427004075514358964}
   medium: {fileID: 2604516703615566552}
   small: {fileID: 1749878117952996403}
+  completionAnimation: {fileID: 7141169808862212409}
   localPosition: {x: 0.0069626495, y: 0.03183993, z: -0.003153677}
   localEulerAngles: {x: 58, y: 0, z: 0}
   uniformScale: 0.45699742
+--- !u!95 &4719436149615940124
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1110104337139279859}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 4eae5faba6f2da7408f7739f4ef8deb5, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &7141169808862212409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1110104337139279859}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ea1de0f7d47f694e86aa763309a9b82, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PouchAnimationEvents
+  animator: {fileID: 4719436149615940124}
+  onPouchAnimationCompleted:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &1117551861451914626
 GameObject:
   m_ObjectHideFlags: 0

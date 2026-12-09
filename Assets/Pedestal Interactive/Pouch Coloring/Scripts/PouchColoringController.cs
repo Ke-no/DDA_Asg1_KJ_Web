@@ -9,6 +9,10 @@ public sealed class PouchColoringController : MonoBehaviour
     [SerializeField] private PouchColoringUI ui;
     [SerializeField] private UnityEvent onPouchInteractionCompleted = new UnityEvent();
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource colourPickedSound;
+    [SerializeField] private AudioSource colourPlacedSound;
+
     private PedestalPlacementCoordinator coordinator;
     private PouchPedestalLink pouches;
     private PouchColorTarget[] targets;
@@ -102,6 +106,7 @@ public sealed class PouchColoringController : MonoBehaviour
         heldColor = colour;
         ui.SetFeedback(string.Empty);
         ui.SetConfirmEnabled(false);
+        ExperienceAudio.Play(colourPickedSound);
     }
 
     public void ReleaseTransfer(Ray ray, float maxDistance)
@@ -119,7 +124,10 @@ public sealed class PouchColoringController : MonoBehaviour
     private void EndTransfer(PouchColorTarget target)
     {
         if (target != null)
+        {
             target.ApplyColor(heldColor.Value);
+            ExperienceAudio.Play(colourPlacedSound);
+        }
 
         heldColor = null;
         ui.SetInstruction(AllCustomized() ? "Happy with your design?" : "Aim at a colour in the painting.");
@@ -148,6 +156,7 @@ public sealed class PouchColoringController : MonoBehaviour
         foreach (PouchColorTarget target in targets)
             target.ResetColor();
         EndTransfer(null);
+        ExperienceAudio.Play(coordinator.UiPressAudio);
     }
 
     public void ConfirmPouches()
@@ -157,6 +166,8 @@ public sealed class PouchColoringController : MonoBehaviour
         IsComplete = true;
         ui.SetConfirmEnabled(false);
         ui.SetVisible(false);
+        ExperienceAudio.Play(coordinator.UiPressAudio);
+        pouches.BeginCompletion();
         OnPouchInteractionCompleted.Invoke();
     }
 

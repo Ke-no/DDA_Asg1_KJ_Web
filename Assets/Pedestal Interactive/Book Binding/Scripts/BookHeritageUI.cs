@@ -17,9 +17,17 @@ public sealed class BookHeritageUI : MonoBehaviour
     [SerializeField] private CanvasGroup canvasGroup;
     [SerializeField, Min(0f)] private float fadeDuration = .5f;
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource heritageMusic;
+
+    private AudioSource buttonSound;
+    private float musicVolume;
+    private bool musicStarted;
     private int page;
     private Coroutine fade;
     public event Action ExitRequested;
+
+    public void SetButtonAudio(AudioSource source) => buttonSound = source;
 
     private void OnEnable()
     {
@@ -34,6 +42,12 @@ public sealed class BookHeritageUI : MonoBehaviour
         nextButton.onClick.RemoveListener(Next);
         exitButton.onClick.RemoveListener(RequestExit);
         StopFade();
+        if (musicStarted && heritageMusic != null)
+        {
+            ExperienceAudio.Stop(heritageMusic);
+            heritageMusic.volume = musicVolume;
+        }
+        musicStarted = false;
         SetInput(false);
         canvasGroup.alpha = 0f;
     }
@@ -45,6 +59,11 @@ public sealed class BookHeritageUI : MonoBehaviour
         canvasGroup.alpha = 0f;
         ShowPage(0);
         gameObject.SetActive(true);
+        if (!musicStarted && heritageMusic != null)
+        {
+            musicVolume = heritageMusic.volume;
+            musicStarted = ExperienceAudio.Play(heritageMusic, oneShot: false);
+        }
         if (fadeDuration <= 0f)
         {
             canvasGroup.alpha = 1f;
@@ -82,14 +101,20 @@ public sealed class BookHeritageUI : MonoBehaviour
 
     private void Previous()
     {
-        if (canvasGroup.interactable && page > 0)
-            ShowPage(page - 1);
+        if (!canvasGroup.interactable || page <= 0)
+            return;
+
+        ShowPage(page - 1);
+        ExperienceAudio.Play(buttonSound);
     }
 
     private void Next()
     {
-        if (canvasGroup.interactable && page < pages.Length - 1)
-            ShowPage(page + 1);
+        if (!canvasGroup.interactable || page >= pages.Length - 1)
+            return;
+
+        ShowPage(page + 1);
+        ExperienceAudio.Play(buttonSound);
     }
 
     private void RequestExit()
@@ -97,6 +122,7 @@ public sealed class BookHeritageUI : MonoBehaviour
         if (!canvasGroup.interactable)
             return;
         SetInput(false);
+        ExperienceAudio.Play(buttonSound);
         ExitRequested?.Invoke();
     }
 
@@ -114,11 +140,15 @@ public sealed class BookHeritageUI : MonoBehaviour
     {
         float elapsed = 0f;
         float from = canvasGroup.alpha;
+        bool fadingMusic = target == 0f && musicStarted && heritageMusic != null;
+        float fromVolume = fadingMusic ? heritageMusic.volume : 0f;
         while (elapsed < fadeDuration)
         {
             yield return null;
             elapsed += Time.unscaledDeltaTime;
             canvasGroup.alpha = Mathf.SmoothStep(from, target, elapsed / fadeDuration);
+            if (fadingMusic)
+                heritageMusic.volume = Mathf.SmoothStep(fromVolume, 0f, elapsed / fadeDuration);
         }
         canvasGroup.alpha = target;
         fade = null;
