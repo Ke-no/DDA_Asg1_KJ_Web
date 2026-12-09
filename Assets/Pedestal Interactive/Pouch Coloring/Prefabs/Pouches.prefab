@@ -138,7 +138,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a6f50ba008aa1e6408a2cf4aff446b42, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PouchPedestalLink
   interactionPrefab: {fileID: 2962121304041912180, guid: 7338529549dc2254b9ab3cc823e5c1a8, type: 3}
   big: {fileID: 2427004075514358964}
@@ -165,7 +165,7 @@ Animator:
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
-  m_WarningMessage:
+  m_WarningMessage: 
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
@@ -180,12 +180,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5ea1de0f7d47f694e86aa763309a9b82, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PouchAnimationEvents
   animator: {fileID: 4719436149615940124}
   onPouchAnimationCompleted:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: 
+        m_MethodName: 
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &1117551861451914626
 GameObject:
   m_ObjectHideFlags: 0
@@ -582,7 +594,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: aa6798328b5aef34c9e20669e23e268b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PouchColorTarget
   bodyRenderer: {fileID: 3183388725470796093}
   targetCollider: {fileID: 9133832025746181224}
@@ -712,7 +724,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: aa6798328b5aef34c9e20669e23e268b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PouchColorTarget
   bodyRenderer: {fileID: 5865328306284951129}
   targetCollider: {fileID: 7945302438681745106}
@@ -1202,7 +1214,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: aa6798328b5aef34c9e20669e23e268b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PouchColorTarget
   bodyRenderer: {fileID: 5687626573639040682}
   targetCollider: {fileID: 8669604933810752286}

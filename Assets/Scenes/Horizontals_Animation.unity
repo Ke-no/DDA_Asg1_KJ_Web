@@ -390,7 +390,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &121201712
 RectTransform:
   m_ObjectHideFlags: 0
@@ -408,10 +408,10 @@ RectTransform:
   - {fileID: 1540172728}
   m_Father: {fileID: 10597562}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -640.2731}
-  m_SizeDelta: {x: -150.703, y: -1417.72}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 432.72693}
+  m_SizeDelta: {x: 815.297, y: 728.28}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &121201713
 MonoBehaviour:
@@ -459,7 +459,7 @@ CanvasGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 121201711}
   m_Enabled: 1
-  m_Alpha: 1
+  m_Alpha: 0
   m_Interactable: 0
   m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
@@ -684,10 +684,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 121201712}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 300.99985}
-  m_SizeDelta: {x: 631.213, y: 50}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 664.9999}
+  m_SizeDelta: {x: 721.769, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &179338706
 MonoBehaviour:
@@ -709,7 +709,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Scan the QR code for your customised pouch on a collectable badge!
+  m_text: Scan the QR code to print your customised pouch on a collectable badge!
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c0e55f0cce09518448383f84e5864550, type: 2}
   m_sharedMaterial: {fileID: 8598347259279201219, guid: c0e55f0cce09518448383f84e5864550, type: 2}
@@ -2750,9 +2750,9 @@ RectTransform:
   - {fileID: 1872377521}
   m_Father: {fileID: 121201712}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 9.000069}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 373.00006}
   m_SizeDelta: {x: 408.727, y: 408.723}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1350709453
@@ -3163,10 +3163,10 @@ RectTransform:
   - {fileID: 890990584}
   m_Father: {fileID: 121201712}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -273.99988}
-  m_SizeDelta: {x: 519.901, y: 91.993}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 90.00012}
+  m_SizeDelta: {x: 519.901, y: 91.99298}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1598278751 stripped
 MonoBehaviour:
@@ -4171,10 +4171,22 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
       propertyPath: onPouchAnimationCompleted.m_PersistentCalls.m_Calls.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
+      propertyPath: onPouchAnimationCompleted.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
+      propertyPath: onPouchAnimationCompleted.m_PersistentCalls.m_Calls.Array.data[1].m_Mode
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
       propertyPath: onPouchAnimationCompleted.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 10597558}
+    - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
+      propertyPath: onPouchAnimationCompleted.m_PersistentCalls.m_Calls.Array.data[1].m_Target
       value: 
       objectReference: {fileID: 463709096}
     - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
@@ -4182,12 +4194,32 @@ PrefabInstance:
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
+      propertyPath: onPouchAnimationCompleted.m_PersistentCalls.m_Calls.Array.data[1].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
       propertyPath: onPouchAnimationCompleted.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: Show
+      objectReference: {fileID: 0}
+    - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
+      propertyPath: onPouchAnimationCompleted.m_PersistentCalls.m_Calls.Array.data[1].m_MethodName
       value: OnPouchAnimationFinished
       objectReference: {fileID: 0}
     - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
       propertyPath: onPouchAnimationCompleted.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: PouchRedemptionUI, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
+      propertyPath: onPouchAnimationCompleted.m_PersistentCalls.m_Calls.Array.data[1].m_TargetAssemblyTypeName
       value: HorizontalsExperienceEnd, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
+      propertyPath: onPouchAnimationCompleted.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 7141169808862212409, guid: 8f4eba68928bb3c44b6c885fb2bfbd95, type: 3}
+      propertyPath: onPouchAnimationCompleted.m_PersistentCalls.m_Calls.Array.data[1].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
