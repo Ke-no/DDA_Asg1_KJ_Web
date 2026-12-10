@@ -6,7 +6,9 @@ using UnityEngine.Events;
 public sealed class PouchAnimationEvents : MonoBehaviour
 {
     [SerializeField] private Animator animator;
+    [SerializeField] private AudioSource animationSound;
     [SerializeField] private UnityEvent onPouchAnimationCompleted = new();
+
 
     private static readonly int PlayCompletion = Animator.StringToHash("PlayCompletion");
     private static readonly int CompletionState = Animator.StringToHash("PouchCompletion");
@@ -23,6 +25,7 @@ public sealed class PouchAnimationEvents : MonoBehaviour
             return;
 
         playing = true;
+        animationSound.Play();
         animator.SetTrigger(PlayCompletion);
     }
 
