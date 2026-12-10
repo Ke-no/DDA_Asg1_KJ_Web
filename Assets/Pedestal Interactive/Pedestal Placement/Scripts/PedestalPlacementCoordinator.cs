@@ -11,6 +11,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
 {
     private sealed class TrackedPainting
     {
+        public ARTrackedImage Image;
         public Quaternion? Rotation;
         public HorizontalsHeroAnimation Hero;
         public UnityAction Finished;
@@ -36,6 +37,10 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
     [SerializeField] private Button confirmPositionButton;
     [SerializeField] private GameObject moveInstructions;
     [SerializeField] private TMP_Text placementStatus;
+    [SerializeField] private GameObject placementStatusPanel;
+
+    [Header("Audio")]
+    [SerializeField] private AudioSource uiPressAudio;
 
     [Header("Timing")]
     [SerializeField, Min(0.1f)] private float floorRetryInterval = 0.3f;
@@ -71,6 +76,27 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
     public UnityEvent OnPlacementConfirmed => onPlacementConfirmed;
     public UnityEvent OnBookInteractionReady => onBookInteractionReady;
     public UnityEvent OnPouchInteractionReady => onPouchInteractionReady;
+    public AudioSource UiPressAudio => uiPressAudio;
+
+    public HorizontalsHeroAnimation FindAimedHero(Ray ray, float distance, out bool hasPainting)
+    {
+        hasPainting = false;
+        HorizontalsHeroAnimation nearest = null;
+        foreach (TrackedPainting painting in trackedPaintings.Values)
+        {
+            if (painting.Image == null || painting.Image.trackingState != TrackingState.Tracking
+                || painting.Hero == null || !painting.Hero.CanAim)
+                continue;
+
+            hasPainting = true;
+            if (painting.Hero.TryAim(ray, distance, out RaycastHit hit))
+            {
+                nearest = painting.Hero;
+                distance = hit.distance;
+            }
+        }
+        return nearest;
+    }
 
     private void OnEnable()
     {
@@ -172,7 +198,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
 
         if (!trackedPaintings.TryGetValue(image.trackableId, out TrackedPainting painting))
         {
-            painting = new TrackedPainting();
+            painting = new TrackedPainting { Image = image };
             trackedPaintings.Add(image.trackableId, painting);
         }
         CachePaintingRotation(image, painting);
@@ -285,12 +311,22 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
 
         statusNote = null;
         SetState(ExperienceState.MovingPedestal);
+        ExperienceAudio.Play(uiPressAudio);
+    }
+
+    public void FinishMoveMode()
+    {
+        if (!isActiveAndEnabled || state != ExperienceState.MovingPedestal)
+            return;
+
+        SetState(ExperienceState.AwaitingPlacement);
+        ExperienceAudio.Play(uiPressAudio);
     }
 
     public async void ConfirmPlacement()
     {
         if (!isActiveAndEnabled || spawner == null || !spawner.CanTrackFloor
-            || (state != ExperienceState.AwaitingPlacement && state != ExperienceState.MovingPedestal))
+            || state != ExperienceState.AwaitingPlacement)
             return;
 
         int version = runVersion;
@@ -303,6 +339,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         if (result == PedestalPlacementSpawner.ConfirmationResult.Confirmed)
         {
             SetState(ExperienceState.BookInteraction);
+            spawner.Pedestal.PlayPlacementConfirmed();
             onPlacementConfirmed.Invoke();
             if (CanInteractWithBook)
                 onBookInteractionReady.Invoke();
@@ -383,20 +420,22 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
                 ? "Brightness could not be restored. Restart the experience to try again."
                 : lockedPaintingRotation.HasValue ? DefaultScanPrompt : ScanPaintingPrompt;
         if (placementPanel != null)
-            placementPanel.SetActive(awaiting || moving || confirming);
+            placementPanel.SetActive(awaiting);
         if (movePedestalButton != null)
             movePedestalButton.interactable = awaiting && tracking;
         if (confirmPositionButton != null)
-            confirmPositionButton.interactable = (awaiting || moving) && tracking;
+            confirmPositionButton.interactable = awaiting && tracking;
         if (moveInstructions != null)
             moveInstructions.SetActive(moving);
         if (placementStatus != null)
         {
             string message = confirming ? "Securing pedestal position..."
-                : (awaiting || moving) && !tracking ? "Tracking paused. Point your device toward the floor."
-                : statusNote ?? string.Empty;
+                : awaiting ? (!tracking ? "Tracking paused. Point your device toward the floor."
+                    : statusNote ?? string.Empty)
+                : string.Empty;
             placementStatus.text = message;
-            placementStatus.gameObject.SetActive(message.Length != 0);
+            GameObject statusPanel = placementStatusPanel != null ? placementStatusPanel : placementStatus.gameObject;
+            statusPanel.SetActive(message.Length != 0);
         }
     }
 

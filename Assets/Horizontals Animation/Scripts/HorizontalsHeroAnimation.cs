@@ -4,12 +4,6 @@ using UnityEngine.Events;
 using System.Collections;
 using Unity.XR.CoreUtils;
 
-
-
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
-
 public class HorizontalsHeroAnimation : MonoBehaviour
 {
     [Header("References")]
@@ -18,6 +12,9 @@ public class HorizontalsHeroAnimation : MonoBehaviour
     [SerializeField] private GameObject whiteOverlay;
     [SerializeField] private GameObject spawnGlow;
     [SerializeField] private GameObject tapPrompt;
+
+    [Header("Spatial audio")]
+    [SerializeField] private AudioSource orbSound;
 
     [Header("Position Settings")]
     [SerializeField] private float spawnBehindCamera = 1.5f;
@@ -68,7 +65,8 @@ public class HorizontalsHeroAnimation : MonoBehaviour
 
     private bool isPlaying;
     private bool hasCompleted;
-    private bool inputReady;
+    private bool orbSoundDetached;
+    private float orbSoundVolume;
 
     private ARBackgroundDimmer envDimmer;
 
@@ -106,81 +104,13 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         ResetAnimation();
     }
 
-    private void Update()
+    public bool CanAim => isActiveAndEnabled && !isPlaying && !hasCompleted
+        && overlayCollider != null && overlayCollider.enabled && overlayCollider.gameObject.activeInHierarchy;
+
+    public bool TryAim(Ray ray, float maxDistance, out RaycastHit hit)
     {
-        if (arCamera == null)
-            arCamera = Camera.main;
-
-        if (!isPlaying && !hasCompleted)
-            DetectTap();
-    }
-
-    private void DetectTap()
-    {
-        if (arCamera == null || overlayCollider == null)
-            return;
-
-#if ENABLE_INPUT_SYSTEM
-
-        if (!inputReady)
-        {
-            bool touchHeld = Touchscreen.current != null
-                && Touchscreen.current.primaryTouch.press.isPressed;
-            bool mouseHeld = Mouse.current != null && Mouse.current.leftButton.isPressed;
-            inputReady = !touchHeld && !mouseHeld;
-            return;
-        }
-
-        if (Touchscreen.current != null &&
-            Touchscreen.current.primaryTouch.press
-                .wasPressedThisFrame)
-        {
-            TryTap(
-                Touchscreen.current.primaryTouch.position
-                    .ReadValue()
-            );
-
-            return;
-        }
-
-        if (Mouse.current != null &&
-            Mouse.current.leftButton.wasPressedThisFrame)
-        {
-            TryTap(Mouse.current.position.ReadValue());
-        }
-
-#elif ENABLE_LEGACY_INPUT_MANAGER
-
-        if (!inputReady)
-        {
-            inputReady = Input.touchCount == 0 && !Input.GetMouseButton(0);
-            return;
-        }
-
-        if (Input.touchCount > 0)
-        {
-            Touch touch = Input.GetTouch(0);
-
-            if (touch.phase == TouchPhase.Began)
-                TryTap(touch.position);
-        }
-        else if (Input.GetMouseButtonDown(0))
-        {
-            TryTap(Input.mousePosition);
-        }
-
-#endif
-    }
-
-    private void TryTap(Vector2 screenPosition)
-    {
-        Ray ray = arCamera.ScreenPointToRay(screenPosition);
-
-        if (overlayCollider.Raycast(
-            ray, out RaycastHit hit, 100f))
-        {
-            PlayAnimation();
-        }
+        hit = default;
+        return CanAim && overlayCollider.Raycast(ray, out hit, maxDistance);
     }
 
     [ContextMenu("Play Animation")]
@@ -232,6 +162,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         {
             spawnGlow.transform.position = spawnPosition;
             spawnGlow.SetActive(true);
+            StartOrbSound();
         }
 
         ShuffleStrips();
@@ -417,10 +348,10 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         }
 
         SetVisualAlpha(1f);
+        StopOrbSound();
 
         isPlaying = false;
         hasCompleted = false;
-        inputReady = false;
         elapsed = 0f;
 
         if (strips != null)
@@ -449,7 +380,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         ResetAnimation();
     }
 
-        private IEnumerator FadeOut()
+    private IEnumerator FadeOut()
     {
         float timer = 0f;
 
@@ -462,11 +393,14 @@ public class HorizontalsHeroAnimation : MonoBehaviour
             float alpha = 1f - Mathf.SmoothStep(0f, 1f, t);
 
             SetVisualAlpha(alpha);
+            if (orbSoundDetached && orbSound != null)
+                orbSound.volume = orbSoundVolume * alpha;
 
             yield return null;
         }
 
         SetVisualAlpha(0f);
+        StopOrbSound();
 
         // Disable all virtual objects after fading.
         foreach (Strip strip in strips)
@@ -486,6 +420,37 @@ public class HorizontalsHeroAnimation : MonoBehaviour
 
         //Fade out the environment
         envDimmer.Restore();
+    }
+
+    private void StartOrbSound()
+    {
+        if (orbSound == null || !orbSound.isActiveAndEnabled || orbSound.clip == null)
+            return;
+
+        // The tracked image can move or the orb can hide while the audio plays.
+        orbSoundVolume = orbSound.volume;
+        orbSound.transform.SetParent(null, true);
+        orbSound.transform.position = spawnPosition;
+        orbSoundDetached = true;
+        ExperienceAudio.Play(orbSound, oneShot: false);
+    }
+
+    private void StopOrbSound()
+    {
+        if (!orbSoundDetached || orbSound == null)
+            return;
+
+        ExperienceAudio.Stop(orbSound);
+        orbSound.volume = orbSoundVolume;
+        orbSound.transform.SetParent(spawnGlow.transform, false);
+        orbSound.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        orbSoundDetached = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (orbSoundDetached && orbSound != null)
+            Destroy(orbSound.gameObject);
     }
 
     private void SetVisualAlpha(float alpha)
