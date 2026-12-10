@@ -145,9 +145,9 @@ public class Auth : MonoBehaviour
         SceneManager.LoadScene("StartScreenScene");
     }
 
-    public void GoToCollectionScene()
+    public void GoToHistoryScene()
     {
-        SceneManager.LoadScene("CollectionScene");
+        SceneManager.LoadScene("HistoryScene");
     }
 
     public void GoToHorizontals_Animation()
