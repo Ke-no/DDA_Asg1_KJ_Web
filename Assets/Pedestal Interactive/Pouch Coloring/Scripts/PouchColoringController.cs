@@ -1,3 +1,5 @@
+// Runs the pouch colouring interaction and keeps the UI, targets, and pedestal in sync.
+
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.XR.ARFoundation;
@@ -20,15 +22,22 @@ public sealed class PouchColoringController : MonoBehaviour
     private bool attached;
     private bool ready;
 
+    // Gives other scripts access to the completed-pouch event.
     public UnityEvent OnPouchInteractionCompleted => onPouchInteractionCompleted;
+    // Reports the big pouch target's current colour.
     public Color BigColor => pouches == null ? Color.white : pouches.Big.CurrentColor;
+    // Reports the medium pouch target's current colour.
     public Color MediumColor => pouches == null ? Color.white : pouches.Medium.CurrentColor;
+    // Reports the small pouch target's current colour.
     public Color SmallColor => pouches == null ? Color.white : pouches.Small.CurrentColor;
+    // Shows whether the player has finished colouring the pouch.
     public bool IsComplete { get; private set; }
 
+    // Checks whether the controller is ready to receive aim input.
     public bool CanAim => isActiveAndEnabled && ready && !IsComplete && coordinator != null
         && coordinator.CanInteractWithPouch && pouches != null && pouches.gameObject.activeInHierarchy;
 
+    // Connects the controller to the scene and listens for pedestal state changes.
     public bool Initialize(PouchPedestalLink assembly, PedestalPlacementCoordinator placement,
         ARTrackedImageManager imageManager)
     {
@@ -50,6 +59,7 @@ public sealed class PouchColoringController : MonoBehaviour
         return true;
     }
 
+    // Unregisters pedestal listeners when the controller gets destroyed.
     private void OnDestroy()
     {
         if (coordinator == null)
@@ -58,12 +68,14 @@ public sealed class PouchColoringController : MonoBehaviour
         coordinator.OnPouchInteractionReady.RemoveListener(BeginColoring);
     }
 
+    // Places the pouch assembly into the pedestal slot before the pedestal swaps items.
     private void AttachBeforeSwap()
     {
         if (!attached && coordinator.CanInteractWithBook && coordinator.IsPlacementConfirmed)
             attached = pouches.AttachToPedestal(coordinator.SpawnedPedestal);
     }
 
+    // Starts the colouring interaction once the pouch is fully raised.
     private void BeginColoring()
     {
         if (ready || IsComplete)
@@ -81,6 +93,7 @@ public sealed class PouchColoringController : MonoBehaviour
         RefreshSwatches();
     }
 
+    // Updates the aim preview and reticle guidance for sampling or placing colour.
     public void ShowAim(Ray ray, float maxDistance, out Color? colour, out bool validTarget)
     {
         if (heldColor.HasValue)
@@ -98,6 +111,7 @@ public sealed class PouchColoringController : MonoBehaviour
             : AllCustomized() ? "Happy with your design?" : "Aim at a colour in the painting.");
     }
 
+    // Starts carrying a sampled colour when the player presses and holds.
     public void BeginTransfer(Ray ray)
     {
         if (!CanAim || heldColor.HasValue || !sampler.TrySample(ray, out Color colour))
@@ -109,18 +123,21 @@ public sealed class PouchColoringController : MonoBehaviour
         ExperienceAudio.Play(colourPickedSound);
     }
 
+    // Finishes carrying a colour when the player releases their pointer.
     public void ReleaseTransfer(Ray ray, float maxDistance)
     {
         if (CanAim && heldColor.HasValue)
             EndTransfer(FindTarget(ray, maxDistance));
     }
 
+    // Cancels a colour transfer if the input is interrupted.
     public void CancelTransfer()
     {
         if (heldColor.HasValue)
             EndTransfer(null);
     }
 
+    // Applies or discards the carried colour and refreshes the UI.
     private void EndTransfer(PouchColorTarget target)
     {
         if (target != null)
@@ -135,6 +152,7 @@ public sealed class PouchColoringController : MonoBehaviour
         RefreshSwatches();
     }
 
+    // Finds the closest pouch target hit by the supplied ray.
     private PouchColorTarget FindTarget(Ray ray, float distance)
     {
         PouchColorTarget closest = null;
@@ -149,6 +167,7 @@ public sealed class PouchColoringController : MonoBehaviour
         return closest;
     }
 
+    // Resets every pouch target back to its default colour.
     public void ResetPouches()
     {
         if (!CanAim)
@@ -159,6 +178,7 @@ public sealed class PouchColoringController : MonoBehaviour
         ExperienceAudio.Play(coordinator.UiPressAudio);
     }
 
+    // Confirms the finished design and starts the completion animation.
     public void ConfirmPouches()
     {
         if (!CanAim || heldColor.HasValue || !AllCustomized())
@@ -171,8 +191,10 @@ public sealed class PouchColoringController : MonoBehaviour
         OnPouchInteractionCompleted.Invoke();
     }
 
+    // Checks whether all three pouch targets have been customised.
     private bool AllCustomized() => pouches.Big.IsCustomized && pouches.Medium.IsCustomized && pouches.Small.IsCustomized;
 
+    // Updates the swatches and confirm button after changes.
     private void RefreshSwatches()
     {
         for (int index = 0; index < targets.Length; index++)

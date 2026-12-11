@@ -1,3 +1,4 @@
+//Script to control and animate the hero painting strips in the Horizontals experience.
 
 using UnityEngine;
 using UnityEngine.Events;
@@ -70,6 +71,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
 
     private ARBackgroundDimmer envDimmer;
 
+    /// Initializes strip data and cached animation references before the first frame.
     private void Awake()
     {
         if (paintingStrips == null)
@@ -104,15 +106,18 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         ResetAnimation();
     }
 
+    /// Gets whether the painting is currently available for aim/raycast interaction.
     public bool CanAim => isActiveAndEnabled && !isPlaying && !hasCompleted
         && overlayCollider != null && overlayCollider.enabled && overlayCollider.gameObject.activeInHierarchy;
 
+    /// Tests whether a ray hits the animation trigger collider.
     public bool TryAim(Ray ray, float maxDistance, out RaycastHit hit)
     {
         hit = default;
         return CanAim && overlayCollider.Raycast(ray, out hit, maxDistance);
     }
 
+    /// Starts the painting strip flight animation from behind the camera.
     [ContextMenu("Play Animation")]
     public void PlayAnimation()
     {
@@ -154,9 +159,6 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         // Fixed world-space spawn position.
         spawnPosition =
             cameraPosition - forward * spawnBehindCamera;
-
-        // Do NOT move the painting root.
-        // It must remain aligned with the tracked image.
 
         if (spawnGlow != null)
         {
@@ -236,6 +238,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         onAnimationStarted?.Invoke();
     }
 
+    /// Updates strip movement, rotation, scale, and completion each frame while playing.
     private void LateUpdate()
     {
         if (!isPlaying)
@@ -318,6 +321,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
             FinishAnimation();
     }
 
+    /// Marks the animation complete and starts the visual and spatial fade sequence.
     private void FinishAnimation()
     {
         isPlaying = false;
@@ -335,6 +339,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         fadeCoroutine = StartCoroutine(FadeOut());
     }
 
+    /// Resets all strip transforms and hides the animation state for the next play.
     [ContextMenu("Reset Animation")]
     public void ResetAnimation()
     {
@@ -375,11 +380,17 @@ public class HorizontalsHeroAnimation : MonoBehaviour
             spawnGlow.SetActive(false);
     }
 
+  
+    // Stops the active animation and restores all objects to their reset state.
+    
     public void StopAnimation()
     {
         ResetAnimation();
     }
 
+   
+    // Gradually fades the painting and orb audio, then deactivates them.
+ 
     private IEnumerator FadeOut()
     {
         float timer = 0f;
@@ -422,6 +433,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         envDimmer.Restore();
     }
 
+    /// Detaches the orb audio source and begins looping its sound.
     private void StartOrbSound()
     {
         if (orbSound == null || !orbSound.isActiveAndEnabled || orbSound.clip == null)
@@ -435,6 +447,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         ExperienceAudio.Play(orbSound, oneShot: false);
     }
 
+    /// Stops orb audio and restores the sound source to its glow object.
     private void StopOrbSound()
     {
         if (!orbSoundDetached || orbSound == null)
@@ -447,12 +460,15 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         orbSoundDetached = false;
     }
 
+    /// Removes the detached orb audio object when this component is destroyed.
     private void OnDestroy()
     {
         if (orbSoundDetached && orbSound != null)
             Destroy(orbSound.gameObject);
     }
 
+
+    /// Applies an opacity multiplier to compatible material color properties.
     private void SetVisualAlpha(float alpha)
     {
         if (fadeRenderers == null)
@@ -486,6 +502,8 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         }
     }
 
+
+    /// Restores a strip to its original local transform values.
     private void RestoreStrip(Strip strip)
     {
         strip.transform.localPosition =
@@ -498,6 +516,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
             strip.finalScale;
     }
 
+    /// Randomizes the strip array so each strip uses a varied animation lane.
     private void ShuffleStrips()
     {
         for (int i = strips.Length - 1; i > 0; i--)
@@ -510,6 +529,7 @@ public class HorizontalsHeroAnimation : MonoBehaviour
         }
     }
 
+    /// Evaluates a cubic Bezier curve at a normalized interpolation value.
     private Vector3 Bezier(
         Vector3 a,
         Vector3 b,

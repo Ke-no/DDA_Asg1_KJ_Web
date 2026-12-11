@@ -1,3 +1,5 @@
+//Script for dimming the environment by controlling the alpha of a black plane during the horizontals animation. 
+
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
@@ -18,6 +20,7 @@ public class ARBackgroundDimmer : MonoBehaviour
 
     private bool hasDimmed = false;
 
+    // Checks newly detected or updated AR images and dims once the target image is tracked.
     public void OnImageDetected(
         ARTrackablesChangedEventArgs<ARTrackedImage> args)
     {
@@ -31,6 +34,7 @@ public class ARBackgroundDimmer : MonoBehaviour
             CheckImage(image);
     }
 
+    // Dims the background when the Horizontals reference image is actively tracked.
     private void CheckImage(ARTrackedImage image)
     {
         if (hasDimmed)
@@ -46,6 +50,7 @@ public class ARBackgroundDimmer : MonoBehaviour
         Dim();
     }
 
+    // Initializes the dimming renderer and starts with it fully hidden.
     private void Awake()
     {
         dimRenderer = GetComponent<Renderer>();
@@ -55,6 +60,7 @@ public class ARBackgroundDimmer : MonoBehaviour
         dimRenderer.enabled = false;
     }
 
+    // Gradually moves the dimming overlay toward its target opacity.
     private void Update()
     {
         if (Mathf.Approximately(currentAlpha, targetAlpha))
@@ -72,16 +78,19 @@ public class ARBackgroundDimmer : MonoBehaviour
         dimRenderer.enabled = currentAlpha > 0f;
     }
 
+    // Begins dimming the AR background to the configured amount.
     public void Dim()
     {
         targetAlpha = dimAmount;
     }
 
+    // Begins fading the background dimmer back to fully transparent.
     public void Restore()
     {
         targetAlpha = 0f;
     }
 
+    // Updates the dimmer material color with the supplied alpha value.
     private void SetAlpha(float alpha)
     {
         dimRenderer.GetPropertyBlock(block);

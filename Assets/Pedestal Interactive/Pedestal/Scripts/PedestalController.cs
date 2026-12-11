@@ -1,3 +1,5 @@
+//Script for controlling the pedestal in the Pedestal Interactive experience. This script handles raising and lowering the pedestal, swapping items, and playing relavant sounds and events.
+
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
@@ -34,6 +36,7 @@ public class PedestalController : MonoBehaviour
     private bool isMoving;
     private bool isRaised;
 
+    // Saves the raised and lowered positions and initializes the pedestal state.
     private void Awake()
     {
         raisedPosition = pedestalPivot.localPosition;
@@ -47,6 +50,7 @@ public class PedestalController : MonoBehaviour
         pedestalPivot.gameObject.SetActive(false);
     }
 
+    // Raises the pedestal from its lowered position.
     [ContextMenu("Raise Pedestal")]
     public void RaisePedestal()
     {
@@ -56,6 +60,7 @@ public class PedestalController : MonoBehaviour
         StartCoroutine(RaiseRoutine());
     }
 
+    // Lowers the pedestal into the floor.
     [ContextMenu("Lower Pedestal")]
     public void LowerPedestal()
     {
@@ -65,6 +70,7 @@ public class PedestalController : MonoBehaviour
         StartCoroutine(LowerRoutine());
     }
 
+    // Swaps the pedestal's book for the pouch while keeping it raised.
     [ContextMenu("Transition To Pouch")]
     public void TransitionToPouch()
     {
@@ -74,8 +80,10 @@ public class PedestalController : MonoBehaviour
         StartCoroutine(TransitionRoutine());
     }
 
+    // Plays the sound confirming that the pedestal has been placed.
     public void PlayPlacementConfirmed() => ExperienceAudio.Play(placementConfirmedSound);
 
+    // Raises the pedestal over time and fires the raised event.
     private IEnumerator RaiseRoutine(bool standaloneSound = true)
     {
         isMoving = true;
@@ -93,6 +101,7 @@ public class PedestalController : MonoBehaviour
         onPedestalRaised?.Invoke();
     }
 
+    // Lowers the pedestal over time and fires the lowered event.
     private IEnumerator LowerRoutine()
     {
         isMoving = true;
@@ -108,6 +117,7 @@ public class PedestalController : MonoBehaviour
         onPedestalLowered?.Invoke();
     }
 
+    // Lowers the pedestal, swaps items, and raises it again.
     private IEnumerator TransitionRoutine()
     {
         isMoving = true;
@@ -131,6 +141,7 @@ public class PedestalController : MonoBehaviour
         yield return RaiseRoutine(standaloneSound: !combinedSound);
     }
 
+    // Moves the pedestal smoothly toward a target position with eased timing.
     private IEnumerator MovePedestal(Vector3 target, float duration, AudioSource endingSound)
     {
         Vector3 start = pedestalPivot.localPosition;

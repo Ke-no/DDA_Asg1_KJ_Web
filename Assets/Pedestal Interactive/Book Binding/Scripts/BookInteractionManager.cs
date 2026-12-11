@@ -1,3 +1,5 @@
+//Script for managing the entire book interaction sequence in the book binding scene. Linking up all the scripts, stores the state of the book assembly, and plays the events one at a time, in order.
+
 using System.Collections;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -43,10 +45,14 @@ public sealed class BookInteractionManager : MonoBehaviour
     private int step;
     private Coroutine settling;
 
+    // Reports whether the book assembly phase is currently active.
     public bool IsAssembling => phase == Phase.Assembling;
+    // Exposes the interactor used for dragging book parts.
     public BookTouchInteractor TouchInteractor => touchInteractor;
+    // Returns the maximum ray distance available for drag targeting.
     public float DragRayDistance => arCamera != null ? arCamera.farClipPlane : 100f;
 
+    // Initializes assembly dependencies and listens for placement readiness.
     private void Awake()
     {
         sockets = new[] { coverSocket, pagesSocket, stringsSocket };
@@ -55,6 +61,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         placement.OnPouchInteractionReady.AddListener(OnPouchReady);
     }
 
+    // Subscribes to socket selection and heritage exit events.
     private void OnEnable()
     {
         foreach (BookPartSocket socket in sockets)
@@ -62,6 +69,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         heritageUI.ExitRequested += ExitHeritage;
     }
 
+    // Unsubscribes from events and restores the heritage overlay when disabled.
     private void OnDisable()
     {
         foreach (BookPartSocket socket in sockets)
@@ -75,6 +83,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         }
     }
 
+    // Removes placement listeners and cleans up an orphaned heritage canvas.
     private void OnDestroy()
     {
         if (placement != null)
@@ -83,6 +92,7 @@ public sealed class BookInteractionManager : MonoBehaviour
             Destroy(heritageCanvas.gameObject);
     }
 
+    // Starts the assembly once the placed pedestal confirms the book slot.
     public void BeginAfterPlacement()
     {
         if (!placement.CanInteractWithBook || !placement.IsPlacementConfirmed || placement.SpawnedPedestal == null)
@@ -96,6 +106,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         InitializeAt(spawnPoint, arCamera);
     }
 
+    // Places the assembly at the pedestal's book spawn point.
     public void InitializeAt(Transform spawnPoint, Camera interactionCamera)
     {
         if (phase != Phase.Waiting || spawnPoint == null || interactionCamera == null)
@@ -108,6 +119,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         ExperienceAudio.Play(bookReadySound);
     }
 
+    // Resets the assembly from any active stage back to the first book part.
     public void ResetAssembly()
     {
         if ((phase == Phase.Waiting && transform.parent == null) || phase >= Phase.ExitingHeritage)
@@ -132,6 +144,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         RefreshAssembly();
     }
 
+    // Finds the nearest book part that is directly under the drag ray.
     public BookPartSocket FindGrabbable(Ray ray)
     {
         BookPartSocket nearest = null;
@@ -147,6 +160,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         return nearest;
     }
 
+    // Advances the assembly whenever the player places the expected socket part.
     private void OnSocketSelected(SelectEnterEventArgs args)
     {
         if (phase != Phase.Assembling || !ReferenceEquals(args.interactorObject, sockets[step]))
@@ -162,6 +176,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         settling = StartCoroutine(SwitchToAnimatedBook());
     }
 
+    // Highlights the current assembly step and updates cover visibility.
     private void RefreshAssembly()
     {
         for (int i = 0; i < sockets.Length; i++)
@@ -170,6 +185,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         assemblyFrontCover.enabled = step != 1;
     }
 
+    // Waits for XRI to settle, then switches from parts to the animated book.
     private IEnumerator SwitchToAnimatedBook()
     {
         yield return null; // Let XRI finish applying the final socket's attach pose.
@@ -184,6 +200,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         ExperienceAudio.Play(bookOpeningSound, oneShot: false);
     }
 
+    // Opens the heritage view after the book's opening animation finishes.
     public void OnBookOpeningComplete()
     {
         if (phase != Phase.Opening)
@@ -196,6 +213,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         heritageUI.Show();
     }
 
+    // Begins leaving the heritage view and closing the animated book.
     private void ExitHeritage()
     {
         if (phase != Phase.ViewingHeritage)
@@ -204,6 +222,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         heritageUI.FadeOut(BeginClosing);
     }
 
+    // Hides heritage content and starts the book closing animation.
     private void BeginClosing()
     {
         if (phase != Phase.ExitingHeritage)
@@ -213,6 +232,7 @@ public sealed class BookInteractionManager : MonoBehaviour
         animator.SetTrigger(CloseBook);
     }
 
+    // Completes the book interaction after the closing animation finishes.
     public void OnBookClosingComplete()
     {
         if (phase != Phase.Closing || !placement.CanInteractWithBook || !placement.IsPlacementConfirmed)
@@ -222,12 +242,14 @@ public sealed class BookInteractionManager : MonoBehaviour
         placement.CompleteBookInteraction();
     }
 
+    // Marks the sequence complete once the pouch becomes ready again.
     private void OnPouchReady()
     {
         if (phase == Phase.TransitioningToPouch)
             phase = Phase.Complete;
     }
 
+    // Hides the heritage UI and restores its canvas beneath the manager.
     private void HideHeritage()
     {
         if (heritageUI == null)
@@ -237,6 +259,7 @@ public sealed class BookInteractionManager : MonoBehaviour
             heritageCanvas.transform.SetParent(transform, false);
     }
 
+    // Restores the animator to a clean, closed-book state.
     private void ResetAnimator()
     {
         animator.Rebind();

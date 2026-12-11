@@ -1,3 +1,5 @@
+// Handles the aiming crosshair and interaction reticle in the experience.
+
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,6 +14,7 @@ public sealed class AimReticle : MonoBehaviour
     private static readonly Color PouchNeutral = new(.93f, .90f, .82f);
     private static readonly Color PouchTarget = new(.42f, .93f, .70f);
 
+    // Moves and updates the reticle based on the current input state.
     public void Show(Vector2 viewportCenter, bool validTarget, bool holding, bool pouchMode, Color? colour)
     {
         canvas.enabled = true;
@@ -30,5 +33,6 @@ public sealed class AimReticle : MonoBehaviour
         colourDot.color = new Color(1f, 1f, 1f, holding || validTarget ? 1f : .55f);
     }
 
+    // Hides the reticle by disabling its canvas.
     public void Hide() => canvas.enabled = false;
 }

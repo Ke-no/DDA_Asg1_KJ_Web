@@ -1,3 +1,5 @@
+//Script for managing the heritage book UI, page navigation, fade in and out transitions as well as bg music. This script also handles the exit request event when the user presses the exit button.
+
 using System;
 using System.Collections;
 using TMPro;
@@ -27,8 +29,10 @@ public sealed class BookHeritageUI : MonoBehaviour
     private Coroutine fade;
     public event Action ExitRequested;
 
+    // Stores the audio source used when UI buttons are pressed.
     public void SetButtonAudio(AudioSource source) => buttonSound = source;
 
+    // Connects navigation and exit buttons to their handlers.
     private void OnEnable()
     {
         previousButton.onClick.AddListener(Previous);
@@ -36,6 +40,7 @@ public sealed class BookHeritageUI : MonoBehaviour
         exitButton.onClick.AddListener(RequestExit);
     }
 
+    // Disconnects button handlers and restores the UI and music state when disabled.
     private void OnDisable()
     {
         previousButton.onClick.RemoveListener(Previous);
@@ -52,6 +57,7 @@ public sealed class BookHeritageUI : MonoBehaviour
         canvasGroup.alpha = 0f;
     }
 
+    // Opens the heritage UI at its first page and starts the fade-in.
     public void Show()
     {
         StopFade();
@@ -73,6 +79,7 @@ public sealed class BookHeritageUI : MonoBehaviour
         fade = StartCoroutine(FadeTo(1f, () => SetInput(true)));
     }
 
+    // Fades the heritage UI out, then runs the supplied completion callback.
     public void FadeOut(Action finished)
     {
         SetInput(false);
@@ -90,6 +97,7 @@ public sealed class BookHeritageUI : MonoBehaviour
         }));
     }
 
+    // Immediately hides the heritage UI and resets it to the first page.
     public void HideImmediately()
     {
         StopFade();
@@ -99,6 +107,7 @@ public sealed class BookHeritageUI : MonoBehaviour
         gameObject.SetActive(false);
     }
 
+    // Moves to the previous page and plays the button sound.
     private void Previous()
     {
         if (!canvasGroup.interactable || page <= 0)
@@ -108,6 +117,7 @@ public sealed class BookHeritageUI : MonoBehaviour
         ExperienceAudio.Play(buttonSound);
     }
 
+    // Moves to the next page and plays the button sound.
     private void Next()
     {
         if (!canvasGroup.interactable || page >= pages.Length - 1)
@@ -117,6 +127,7 @@ public sealed class BookHeritageUI : MonoBehaviour
         ExperienceAudio.Play(buttonSound);
     }
 
+    // Stops further input and requests that the heritage view close.
     private void RequestExit()
     {
         if (!canvasGroup.interactable)
@@ -126,6 +137,7 @@ public sealed class BookHeritageUI : MonoBehaviour
         ExitRequested?.Invoke();
     }
 
+    // Displays the requested page and updates navigation controls.
     private void ShowPage(int index)
     {
         page = Mathf.Clamp(index, 0, pages.Length - 1);
@@ -136,6 +148,7 @@ public sealed class BookHeritageUI : MonoBehaviour
         nextButton.interactable = page < pages.Length - 1;
     }
 
+    // Smoothly fades the canvas and optionally its background music.
     private IEnumerator FadeTo(float target, Action finished)
     {
         float elapsed = 0f;
@@ -155,6 +168,7 @@ public sealed class BookHeritageUI : MonoBehaviour
         finished();
     }
 
+    // Stops any active canvas fade coroutine.
     private void StopFade()
     {
         if (fade == null)
@@ -163,6 +177,7 @@ public sealed class BookHeritageUI : MonoBehaviour
         fade = null;
     }
 
+    // Enables or disables interaction and raycast handling for the canvas.
     private void SetInput(bool enabled)
     {
         canvasGroup.interactable = enabled;

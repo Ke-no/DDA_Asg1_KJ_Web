@@ -1,3 +1,6 @@
+//Script for managing user input for aiming the crosshair in the experience, storing the current interaction mode, 
+// handling touch and mouse input, and interacting with the book, pedestal, and pouches.
+
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -37,8 +40,10 @@ public sealed class ExperienceAimInput : MonoBehaviour
     private bool paused;
     private bool showcaseLocked;
 
+    // Reports whether input is locked while the ending showcase plays.
     public bool IsShowcaseLocked => showcaseLocked;
 
+    // Finds the scene dependencies and creates the aiming reticle.
     private void Awake()
     {
         coordinator = GetComponent<PedestalPlacementCoordinator>();
@@ -57,8 +62,10 @@ public sealed class ExperienceAimInput : MonoBehaviour
         reticle.Hide();
     }
 
+    // Registers the pouch controller used during pouch interactions.
     public void RegisterPouches(PouchColoringController controller) => pouches = controller;
 
+    // Disables aiming and clears any active interaction for the showcase.
     public void DisableForShowcase()
     {
         showcaseLocked = true;
@@ -68,6 +75,7 @@ public sealed class ExperienceAimInput : MonoBehaviour
             reticle.Hide();
     }
 
+    // Reads input and updates the active interaction and reticle each frame.
     private void LateUpdate()
     {
         Mode next = GetMode();
@@ -132,6 +140,7 @@ public sealed class ExperienceAimInput : MonoBehaviour
             mode == Mode.Pouches, colour);
     }
 
+    // Chooses the interaction mode based on the current experience state.
     private Mode GetMode()
     {
         if (showcaseLocked || !focused || paused || !arCamera.isActiveAndEnabled || !coordinator.isActiveAndEnabled)
@@ -147,6 +156,7 @@ public sealed class ExperienceAimInput : MonoBehaviour
         };
     }
 
+    // Reads touch or mouse input and converts it into pointer actions.
     private Pointer ReadPointer()
     {
         if (activeTouch != null)
@@ -226,6 +236,7 @@ public sealed class ExperienceAimInput : MonoBehaviour
         return Pointer.Idle;
     }
 
+    // Checks whether any supported pointer is currently held down.
     private static bool IsPointerDown()
     {
         if (Touchscreen.current is { } screen)
@@ -239,6 +250,7 @@ public sealed class ExperienceAimInput : MonoBehaviour
 #endif
     }
 
+    // Checks whether a screen position is over a UI button.
     private bool IsOverButton(Vector2 position)
     {
         EventSystem system = EventSystem.current;
@@ -256,6 +268,7 @@ public sealed class ExperienceAimInput : MonoBehaviour
         return false;
     }
 
+    // Clears the active pointer and cancels any in-progress interaction.
     private void CancelPress()
     {
         activeTouch = null;
@@ -269,18 +282,21 @@ public sealed class ExperienceAimInput : MonoBehaviour
             pouches.CancelTransfer();
     }
 
+    // Cancels the current interaction when the app loses or regains focus.
     private void OnApplicationFocus(bool value)
     {
         focused = value;
         CancelPress();
     }
 
+    // Cancels the current interaction when the app is paused or resumed.
     private void OnApplicationPause(bool value)
     {
         paused = value;
         CancelPress();
     }
 
+    // Clears the current interaction and hides the reticle when disabled.
     private void OnDisable()
     {
         CancelPress();
@@ -289,6 +305,7 @@ public sealed class ExperienceAimInput : MonoBehaviour
             reticle.Hide();
     }
 
+    // Destroys the reticle created by this component.
     private void OnDestroy()
     {
         if (reticle != null)

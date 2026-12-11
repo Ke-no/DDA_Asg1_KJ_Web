@@ -1,6 +1,9 @@
+// Links the pouch colouring experience to the placed pedestal.
+
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.XR.ARFoundation;
+
 
 [DisallowMultipleComponent]
 public sealed class PouchPedestalLink : MonoBehaviour
@@ -20,19 +23,21 @@ public sealed class PouchPedestalLink : MonoBehaviour
     [SerializeField] private Vector3 localEulerAngles;
     [SerializeField, Min(.01f)] private float uniformScale = 1f;
 
+    // Exposes the three pouch colour targets.
     public PouchColorTarget Big => big;
     public PouchColorTarget Medium => medium;
     public PouchColorTarget Small => small;
 
+    // Starts the animation that finishes the pouch colouring experience.
     public void BeginCompletion() => completionAnimation?.BeginCompletion();
 
+    // Wires up the pouch colouring controller when this scene loads.
     private void Awake()
     {
         if (gameObject.scene.name != ExperienceScene || transform.parent != null)
             return;
 
-        // Hide the scene's display instance before the first frame. Its UI owns the
-        // event subscriptions while this object and the pedestal slot are inactive.
+        // Hide the display instance before the first frame while the UI owns its event subscriptions.
         gameObject.SetActive(false);
         var coordinator = FindInScene<PedestalPlacementCoordinator>();
         var imageManager = FindInScene<ARTrackedImageManager>();
@@ -61,6 +66,7 @@ public sealed class PouchPedestalLink : MonoBehaviour
             Destroy(interaction.gameObject);
     }
 
+    // Moves this pouch assembly into the pedestal's pouch slot.
     public bool AttachToPedestal(GameObject pedestal)
     {
         Transform slot = pedestal != null ? pedestal.transform.Find(PouchSlot) : null;
@@ -78,6 +84,7 @@ public sealed class PouchPedestalLink : MonoBehaviour
         return true;
     }
 
+    // Finds a component only in the scene that owns this pouch assembly.
     private T FindInScene<T>() where T : Component
     {
         foreach (T candidate in FindObjectsByType<T>(FindObjectsSortMode.None))

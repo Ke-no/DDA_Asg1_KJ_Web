@@ -1,3 +1,5 @@
+//Script for managing the pedestal placement experience, scanning for the hero painting, checking brightness, finding a floor, moving and confirming the pedestal, and transitioning to book and pouch interactions.
+
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -67,17 +69,27 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
     private string statusNote;
     private int runVersion;
 
+    // Exposes the current stage of the placement experience.
     public ExperienceState State => state;
+    // Reports whether the player can interact with the book.
     public bool CanInteractWithBook => isActiveAndEnabled && state == ExperienceState.BookInteraction;
+    // Reports whether the player can interact with the pouch.
     public bool CanInteractWithPouch => isActiveAndEnabled && state == ExperienceState.PouchInteraction;
+    // Reports whether the pedestal placement has been confirmed.
     public bool IsPlacementConfirmed => spawner != null && spawner.IsConfirmed;
+    // Returns the currently spawned pedestal, if one exists.
     public GameObject SpawnedPedestal => spawner != null && spawner.Pedestal != null
         ? spawner.Pedestal.gameObject : null;
+    // Exposes the event raised when placement is confirmed.
     public UnityEvent OnPlacementConfirmed => onPlacementConfirmed;
+    // Exposes the event raised when book interaction becomes available.
     public UnityEvent OnBookInteractionReady => onBookInteractionReady;
+    // Exposes the event raised when pouch interaction becomes available.
     public UnityEvent OnPouchInteractionReady => onPouchInteractionReady;
+    // Provides the audio source used for UI button presses.
     public AudioSource UiPressAudio => uiPressAudio;
 
+    // Finds the closest tracked hero that can be aimed at by the given ray.
     public HorizontalsHeroAnimation FindAimedHero(Ray ray, float distance, out bool hasPainting)
     {
         hasPainting = false;
@@ -98,6 +110,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         return nearest;
     }
 
+    // Resets the experience state and starts listening for tracked paintings.
     private void OnEnable()
     {
         statusNote = null;
@@ -114,6 +127,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         nextHeroScan = Time.unscaledTime + 0.25f;
     }
 
+    // Stops active routines, removes listeners, and releases the current placement.
     private void OnDisable()
     {
         ++runVersion;
@@ -126,6 +140,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
             spawner.ReleasePlacement();
     }
 
+    // Updates tracking state and advances hero scanning or floor placement.
     private void Update()
     {
         if (spawner == null)
@@ -169,6 +184,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         }
     }
 
+    // Binds any tracked paintings that were already present when this component enabled.
     private void ScanExistingTrackables()
     {
         if (trackedImageManager == null)
@@ -178,6 +194,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
             BindHero(image);
     }
 
+    // Handles tracked paintings being added, updated, or removed.
     private void OnTrackedImagesChanged(ARTrackablesChangedEventArgs<ARTrackedImage> changes)
     {
         if (state != ExperienceState.WaitingForHero)
@@ -191,6 +208,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
             BindHero(updated);
     }
 
+    // Registers the hero animation and caches the painting's usable rotation.
     private void BindHero(ARTrackedImage image)
     {
         if (image == null || image.referenceImage.name != ReferenceImageName)
@@ -215,6 +233,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         hero.onAnimationFinished.AddListener(painting.Finished);
     }
 
+    // Saves the tracked painting's rotation when its pose is valid.
     private void CachePaintingRotation(ARTrackedImage image, TrackedPainting painting)
     {
         if (image == null || image.trackingState != TrackingState.Tracking)
@@ -230,12 +249,14 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         latestPaintingRotation = rotation;
     }
 
+    // Removes the hero completion listener for a trackable that disappeared.
     private void RemoveHeroListener(TrackableId id)
     {
         if (trackedPaintings.Remove(id, out TrackedPainting painting) && painting.Hero != null)
             painting.Hero.onAnimationFinished?.RemoveListener(painting.Finished);
     }
 
+    // Clears all tracked hero listeners and cached painting data.
     private void ClearHeroListeners()
     {
         foreach (TrackedPainting painting in trackedPaintings.Values)
@@ -246,6 +267,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         trackedPaintings.Clear();
     }
 
+    // Starts the brightness check after the tracked hero animation finishes.
     private void OnHeroFinished(ARTrackedImage image, TrackedPainting painting)
     {
         if (!isActiveAndEnabled || state != ExperienceState.WaitingForHero)
@@ -260,6 +282,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         StartCoroutine(WaitForBrightness());
     }
 
+    // Waits for the background dimmer to clear before starting floor search.
     private IEnumerator WaitForBrightness()
     {
         // The hero calls Restore immediately after invoking this listener.
@@ -293,6 +316,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         }
     }
 
+    // Begins searching for a suitable floor to place the pedestal on.
     private void BeginFloorSearch()
     {
         ClearHeroListeners();
@@ -303,6 +327,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
             : $"[Pedestal placement] {ScanPaintingPrompt}", this);
     }
 
+    // Enters pedestal move mode when floor tracking is available.
     public void EnableMoveMode()
     {
         if (!isActiveAndEnabled || state != ExperienceState.AwaitingPlacement
@@ -314,6 +339,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         ExperienceAudio.Play(uiPressAudio);
     }
 
+    // Finishes moving the pedestal and returns to placement confirmation.
     public void FinishMoveMode()
     {
         if (!isActiveAndEnabled || state != ExperienceState.MovingPedestal)
@@ -323,6 +349,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         ExperienceAudio.Play(uiPressAudio);
     }
 
+    // Confirms the current pedestal position and advances to book interaction.
     public async void ConfirmPlacement()
     {
         if (!isActiveAndEnabled || spawner == null || !spawner.CanTrackFloor
@@ -352,6 +379,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         SetState(ExperienceState.AwaitingPlacement);
     }
 
+    // Starts the pedestal's transition from the book to the pouch.
     public void CompleteBookInteraction()
     {
         if (!CanInteractWithBook || !IsPlacementConfirmed || observedPedestal == null)
@@ -363,18 +391,21 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         observedPedestal.TransitionToPouch();
     }
 
+    // Records that the pedestal has reached its lowered position.
     private void OnPedestalLowered()
     {
         if (state == ExperienceState.TransitioningToPouch)
             completedDescent = true;
     }
 
+    // Records that the pedestal's book and pouch items have been swapped.
     private void OnItemSwapped()
     {
         if (state == ExperienceState.TransitioningToPouch && completedDescent)
             itemSwapped = true;
     }
 
+    // Advances the experience when the pedestal finishes raising.
     private void OnPedestalRaised()
     {
         if (state == ExperienceState.RaisingPedestal)
@@ -388,6 +419,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         }
     }
 
+    // Removes event listeners from the pedestal being observed.
     private void StopObservingPedestal()
     {
         if (observedPedestal != null)
@@ -399,6 +431,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         observedPedestal = null;
     }
 
+    // Changes the experience stage and updates pedestal movement and UI.
     private void SetState(ExperienceState next)
     {
         state = next;
@@ -407,6 +440,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
         RefreshUi();
     }
 
+    // Updates prompts, buttons, and placement status to match the current state.
     private void RefreshUi()
     {
         bool awaiting = state == ExperienceState.AwaitingPlacement;
@@ -441,6 +475,7 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
 
 #if UNITY_EDITOR
     [ContextMenu("Test/Request Pedestal Spawn (Skip Hero)")]
+    // Starts floor search in the Editor without waiting for the hero animation.
     internal void TestSpawn()
     {
         if (!Application.isPlaying || !isActiveAndEnabled || state != ExperienceState.WaitingForHero)
@@ -452,12 +487,15 @@ public sealed class PedestalPlacementCoordinator : MonoBehaviour
     }
 
     [ContextMenu("Test/Enable Move Mode")]
+    // Invokes move mode from the Editor context menu.
     private void TestMove() => EnableMoveMode();
 
     [ContextMenu("Test/Confirm Placement")]
+    // Confirms placement from the Editor context menu.
     private void TestConfirm() => ConfirmPlacement();
 
     [ContextMenu("Test/Complete Book Interaction (Transition To Pouch)")]
+    // Completes book interaction from the Editor context menu.
     private void TestCompleteBook() => CompleteBookInteraction();
 #endif
 }

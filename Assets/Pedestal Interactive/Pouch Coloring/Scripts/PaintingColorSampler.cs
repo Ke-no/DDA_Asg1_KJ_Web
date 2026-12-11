@@ -1,7 +1,10 @@
+// Samples colours from the tracked painting so players can apply them to the pouch.
+
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
+// Reads colours from the tracked painting so players can apply them to the pouch.
 [DisallowMultipleComponent]
 public sealed class PaintingColorSampler : MonoBehaviour
 {
@@ -11,12 +14,14 @@ public sealed class PaintingColorSampler : MonoBehaviour
 
     private ARTrackedImageManager imageManager;
 
+    // Checks that the sampler has a working texture and AR image manager.
     public bool Initialize(ARTrackedImageManager manager)
     {
         imageManager = manager;
         return imageManager != null && samplingTexture != null && samplingTexture.isReadable;
     }
 
+    // Samples the painting colour that matches the supplied ray.
     public bool TrySample(Ray ray, out Color color)
     {
         color = Color.white;
@@ -51,6 +56,7 @@ public sealed class PaintingColorSampler : MonoBehaviour
         return true;
     }
 
+    // Converts a ray hit on the painting into a texture UV and distance.
     public static bool TryGetUV(Ray ray, Transform painting, Vector2 size, out Vector2 uv, out float distance)
     {
         uv = default;
