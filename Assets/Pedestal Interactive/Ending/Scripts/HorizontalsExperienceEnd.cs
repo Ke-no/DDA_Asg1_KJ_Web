@@ -1,3 +1,5 @@
+//Script for managing the ending sequence of the Horizontals experience, including fading out, returning to the homepage, and displaying the pouch redemption interface.
+
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -18,8 +20,10 @@ public sealed class HorizontalsExperienceEnd : MonoBehaviour
     private bool animationFinished;
     private bool returning;
 
+    // Reports whether the experience is currently returning home.
     public bool IsReturning => returning;
 
+    // Disables aim input and displays redemption after the pouch animation completes.
     public void OnPouchAnimationFinished()
     {
         if (animationFinished)
@@ -31,6 +35,7 @@ public sealed class HorizontalsExperienceEnd : MonoBehaviour
         ShowRedemption();
     }
 
+    // Validates the target scene and starts the fade to the homepage.
     public void ReturnToHome()
     {
         if (!animationFinished || returning || !isActiveAndEnabled)
@@ -62,9 +67,10 @@ public sealed class HorizontalsExperienceEnd : MonoBehaviour
         StartCoroutine(FadeAndLoad(sceneIndex));
     }
 
+    // Fades out, loads the homepage, and restores the overlay if loading fails.
     private IEnumerator FadeAndLoad(int sceneIndex)
     {
-        // Only sources owned by the departing scene participate in the fade.
+        // Only objects owned by the ending scene fade out. homepage scene will not be affected. 
         foreach (GameObject root in gameObject.scene.GetRootGameObjects())
         {
             foreach (AudioSource source in root.GetComponentsInChildren<AudioSource>())
@@ -97,6 +103,7 @@ public sealed class HorizontalsExperienceEnd : MonoBehaviour
             ShowRedemption();
     }
 
+    // Smoothly fades the overlay while lowering active audio volumes.
     private IEnumerator Fade(float from, float to)
     {
         float duration = Mathf.Max(.01f, fadeDuration);
@@ -113,12 +120,14 @@ public sealed class HorizontalsExperienceEnd : MonoBehaviour
         }
     }
 
+    // Stops transitions and restores the UI if this component is disabled.
     private void OnDisable()
     {
         StopAllCoroutines();
         RestoreOverlay();
     }
 
+    // Restores audio, overlay state, and black screen after a transition.
     private void RestoreOverlay()
     {
         foreach (var track in playingAudio)
@@ -137,6 +146,7 @@ public sealed class HorizontalsExperienceEnd : MonoBehaviour
         returning = false;
     }
 
+    // Displays the pouch redemption interface after the ending sequence.
     private void ShowRedemption()
     {
         if (blackScreen != null)

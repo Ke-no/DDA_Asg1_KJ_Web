@@ -1,3 +1,5 @@
+//Script for spawning and placing the pedestal in the AR scene. This script handles the placement of the pedestal on a detected floor plane, searching for a valid position and confirming the placement with an AR anchor.
+
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -49,11 +51,17 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
     private int placementVersion;
     private bool moveMode;
 
+    // Exposes the pedestal preview or confirmed instance.
     public PedestalController Pedestal => pedestal;
+    // Returns the rotation used for the current placement.
     public Quaternion PlacementRotation => placementRotation;
+    // Exposes the anchor that keeps the confirmed placement in place.
     public ARAnchor ConfirmedAnchor => anchor;
+    // Reports whether the current pedestal placement has been confirmed.
     public bool IsConfirmed => confirmed;
+    // Reports whether the Editor-only anchor bypass was used.
     public bool UsedEditorAnchorBypass { get; private set; }
+    // Checks whether the AR tracking components are ready to search for a floor.
     public bool CanTrackFloor => isActiveAndEnabled && ARSession.state == ARSessionState.SessionTracking
         && arSession != null && arSession.isActiveAndEnabled
         && arCamera != null && arCamera.isActiveAndEnabled
@@ -61,9 +69,11 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
         && planeManager.subsystem != null && planeManager.subsystem.running
         && raycastManager != null && raycastManager.isActiveAndEnabled;
 
+    // Checks whether the anchor manager can create an anchor.
     private bool CanCreateAnchor => anchorManager != null && anchorManager.isActiveAndEnabled
         && anchorManager.subsystem != null && anchorManager.subsystem.running;
 
+    // Keeps the placement heading aligned with the camera's latest horizontal direction.
     private void Update()
     {
         if (CanTrackFloor)
@@ -74,6 +84,7 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
         }
     }
 
+    // Keeps the pedestal aligned with its placement rotation while tracking refines the anchor.
     private void LateUpdate()
     {
         // Follow anchor position refinements while keeping the display aligned to the painting.
@@ -81,8 +92,10 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
             pedestal.transform.rotation = placementRotation;
     }
 
+    // Clears the preview and anchor when the spawner is disabled.
     private void OnDisable() => ReleasePlacement();
 
+    // Searches nearby floor planes and creates a pedestal preview at the best position.
     public bool TrySpawnPreview(Quaternion paintingRotation)
     {
         if (!CanTrackFloor || pedestalPrefab == null || pedestal != null || anchorPending
@@ -133,8 +146,10 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
         return true;
     }
 
+    // Enables or disables moving the current pedestal preview.
     public void SetMoveMode(bool enabled) => moveMode = enabled;
 
+    // Validates the preview and anchors it when placement is confirmed.
     public async Awaitable<ConfirmationResult> ConfirmAsync()
     {
         if (pedestal == null || confirmed || anchorPending)
@@ -202,6 +217,7 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
         }
     }
 
+    // Removes the current preview and releases any anchor owned by this spawner.
     public void ReleasePlacement()
     {
         ++placementVersion;
@@ -215,6 +231,7 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
         UsedEditorAnchorBypass = false;
     }
 
+    // Removes an anchor through AR Foundation or destroys it during provider teardown.
     private static void RemoveOwnedAnchor(ARAnchorManager manager, ARAnchor ownedAnchor)
     {
         if (ownedAnchor == null)
@@ -228,6 +245,7 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
         Destroy(ownedAnchor.gameObject);
     }
 
+    // Checks whether the pedestal preview is still valid on its tracked floor plane.
     private bool IsPreviewStillValid()
     {
         if (!CanTrackFloor || pedestal == null)
@@ -239,6 +257,7 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
             && Mathf.Abs(plane.transform.InverseTransformPoint(position).y) <= ConfirmHeightTolerance;
     }
 
+    // Checks a plane's tracking, height, size, and boundary against placement requirements.
     private bool IsFloorCandidate(ARPlane plane, Vector3 position, bool constrainHeight)
     {
         if (plane == null || plane.subsumedBy != null || plane.trackingState != TrackingState.Tracking
@@ -295,6 +314,7 @@ public sealed class PedestalPlacementSpawner : MonoBehaviour
         return inside;
     }
 
+    // Tests the ray against floor planes and optionally moves the pedestal preview.
     public bool AimMove(Ray ray, bool move)
     {
         if (!moveMode || pedestal == null || confirmed || anchorPending || !CanTrackFloor)

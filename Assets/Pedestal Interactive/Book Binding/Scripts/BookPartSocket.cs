@@ -1,3 +1,5 @@
+//Script for dragging and dropping book parts in the book binding scene. This handles the socket interaction for book parts, allowing them to be placed in their correct positions.
+
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -17,17 +19,23 @@ public sealed class BookPartSocket : XRSocketInteractor
     private MaterialPropertyBlock previewProperties;
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
+    // Exposes the book part assigned to this socket.
     public XRGrabInteractable Part => part;
+    // Exposes the collider used to detect nearby dragging.
     public BoxCollider GrabCollider => grabCollider;
+    // Reports whether the book part is currently selected by this socket.
     public bool IsPlaced => IsSelecting(part);
 
+    // Allows hovering only when this socket accepts the assigned book part.
     public override bool CanHover(IXRHoverInteractable interactable) =>
         socketActive && ReferenceEquals(interactable, part) && base.CanHover(interactable);
 
+    // Allows selection while the socket is accepting a drop or already holds the part.
     public override bool CanSelect(IXRSelectInteractable interactable) =>
         ReferenceEquals(interactable, part) && (acceptingRelease || IsSelecting(part))
         && base.CanSelect(interactable);
 
+    // Checks whether the part can be dropped inside this socket's drop zone.
     public bool CanDropAt(Vector3 partPosition)
     {
         if (!socketActive || IsPlaced)
@@ -38,6 +46,7 @@ public sealed class BookPartSocket : XRSocketInteractor
         return (dropZone.ClosestPoint(anchor) - anchor).sqrMagnitude <= .000001f;
     }
 
+    // Attempts to place the released part in this socket.
     public bool TryDrop(XRGrabInteractable releasedPart)
     {
         if (releasedPart != part || part.isSelected || !CanDropAt(part.transform.position))
@@ -56,6 +65,7 @@ public sealed class BookPartSocket : XRSocketInteractor
         return true;
     }
 
+    // Updates this socket's preview state and active assembly status.
     public void SetCurrent(bool isCurrent)
     {
         if (IsPlaced)
@@ -69,6 +79,7 @@ public sealed class BookPartSocket : XRSocketInteractor
             renderer.SetPropertyBlock(previewProperties);
     }
 
+    // Resets the part to its starting pose and disables the socket.
     public void ResetPart()
     {
         ReleaseSelection();
@@ -77,14 +88,17 @@ public sealed class BookPartSocket : XRSocketInteractor
         preview.SetActive(true);
     }
 
+    // Returns the part to its original starting pose.
     public void ReturnPart() => SetPartPose(startPose);
 
+    // Releases the socket's current selection when it holds the book part.
     public void ReleaseSelection()
     {
         if (IsPlaced)
             interactionManager.SelectExit(this, (IXRSelectInteractable)part);
     }
 
+    // Moves both the interactable and its Rigidbody to the same transform pose.
     private void SetPartPose(Transform pose)
     {
         part.transform.SetPositionAndRotation(pose.position, pose.rotation);

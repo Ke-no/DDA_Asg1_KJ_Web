@@ -1,11 +1,13 @@
+/*This script is to check for phone UI elements like home, back and tab buttons as well as camera cut outs on the screen.
+This script resizes the Canvas so that ui elements can be displayed without overlap of built-in phone UI elements.*/
+
 using UnityEngine;
 
 [RequireComponent(typeof(RectTransform))]
 public sealed class PedestalPlacementSafeArea : MonoBehaviour
 {
 
-    /*This script is to check for phone UI elements like home, back and tab buttons as well as camera cut outs on the screen.
-    This script resizes the Canvas so that ui elements can be displayed without overlap of built-in phone UI elements.*/
+
     private RectTransform area;
     private Rect previousSafeArea;
     private Vector2Int previousScreenSize;
