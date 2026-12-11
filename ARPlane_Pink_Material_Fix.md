@@ -96,7 +96,77 @@ After the reimport:
 
 Not yet tested on a device. Build to Android and scan a surface to confirm on hardware.
 
+---
+
+# Follow-up (2026-12-12): Hummingbird rendering pink
+
+## Symptom
+
+`Assets/Prefab/HummingBird.prefab` (in `StartScreenScene`) rendered solid pink in the Scene
+and Game views.
+
+## How the bird is set up
+
+- The prefab is a variant of `Assets/Models/lowpoly_humming-bird_animated.glb`, imported
+  by **glTFast 6.21.0**. The prefab does not override any materials.
+- The `.glb` contains 3 plain PBR materials (`Kolibri`, `Eyes`, `Claws`) and uses no glTF
+  extensions. glTFast assigns them its URP shader graph
+  `Shader Graphs/glTF-pbrMetallicRoughness`, which comes from the package.
+
+## Root cause
+
+The **cached import** of glTFast's `glTF-pbrMetallicRoughness` shader graph was wrong. The
+shader graph file supports URP, Built-in and HDRP, but Unity's stored import result only
+contained the **Built-in Render Pipeline** version:
+
+- Its compiled code came from `UnityCG.cginc` (a Built-in include).
+- The SRP Batcher reported: *"Builtin property found in another cbuffer than UnityPerDraw
+  (unity_SpecCube1_HDR)"*.
+
+URP can't use a Built-in-only shader, so every material using it rendered pink.
+
+The earlier ShadowReceiver shader graph showed the same thing: an incomplete cached import
+that rendered pink until it was re-imported. The most likely cause is that these graphs were
+imported while URP's Shader Graph support wasn't loaded in the Editor (for example on first
+open or during a script-compile error). Unity then kept that result in `Library/`.
+
+The `.glb`, the prefab, the materials and the package itself were all correct.
+
+## Fix (no files changed)
+
+In the Project window I selected the three glTFast shader graphs:
+- `Packages/com.unity.cloud.gltfast/Runtime/Shader/glTF-pbrMetallicRoughness.shadergraph`
+- `.../Shader/URP/glTF-pbrMetallicRoughness-Clearcoat.shadergraph`
+- `.../Shader/HDRP/glTF-pbrMetallicRoughnessStackLit.shadergraph`
+
+and ran **right-click → Reimport** (not *Reimport All*).
+
+This only rebuilds Unity's cache in `Library/`. No source code, scene, prefab, material,
+model or package file was edited, and no references between objects changed.
+
+## Verification
+
+- The hummingbird now renders with its teal texture in the Scene view.
+- The three shader graph previews are grey (normal) instead of pink.
+- The Editor log shows the three re-imports finishing with no errors.
+
+Not yet tested in a phone build.
+
+## Important for teammates / other PCs
+
+`Library/` is **not** in git, so each machine has its own cached imports. If the bird (or
+any shader-graph material) shows pink on another PC, select the affected shader graph and
+right-click → **Reimport**. To re-import every shader graph at once, search `t:Shader` in
+the Project window, select the Shader Graph results, and use Reimport. This changes no files.
+
 ## Note on other working-tree changes
+
+`ProjectSettings/QualitySettings.asset` (line endings only) and
+`Assets/Text Font/Dosis-Medium SDF.asset` changed on disk at 23:57:24, before this hummingbird
+work started. That was right after URP's Render Pipeline Converter was run and the project
+was saved in the Editor. They are not part of either fix and were left as they are.
+
+## Note on the folder move
 
 `git status` also shows about 744 "deleted" files under `Assets/Horizontals Animation/` and
 `Assets/Pedestal Interactive/`. These were **not** caused by this fix. They are a folder move
