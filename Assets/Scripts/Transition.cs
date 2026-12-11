@@ -5,8 +5,13 @@ using TMPro;
 
 public class LoadScene : MonoBehaviour
 {
+    [Header("UI References")]
     public TMP_Text loadText;
+
+    [Header("Fade Animation Settings")]
     public float fadeDuration = 3f;
+
+    [Header("Loading Settings")]
     public float waitTime = 5f;
 
     void Start()
@@ -14,6 +19,7 @@ public class LoadScene : MonoBehaviour
         StartCoroutine(PlayIntro());
     }
 
+    // Fades in loading text and wait before transitioning to next scene (StartScreenScene)
     IEnumerator PlayIntro()
     {
         Color color = loadText.color;
@@ -33,7 +39,10 @@ public class LoadScene : MonoBehaviour
         color.a = 1f;
         loadText.color = color;
 
+        // Wait before going to next scene
         yield return new WaitForSeconds(waitTime);
+
+        // Load to next scene
         SceneManager.LoadScene("StartScreenScene");
     }
 }

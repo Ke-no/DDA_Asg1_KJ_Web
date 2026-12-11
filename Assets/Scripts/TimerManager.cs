@@ -24,6 +24,7 @@ public class TimerManager : MonoBehaviour
     [SerializeField]
     private float syncIntervalSeconds = 30f;
 
+    // Variables
     private FirebaseAuth auth;
     private DatabaseReference dbRef;
     private string currentUserId;
@@ -32,6 +33,8 @@ public class TimerManager : MonoBehaviour
     private bool isTimerRunning;
     private bool isSaving;
     private float syncTimer;
+
+    // to ensure only one TimerManager exist and stay between scenes
 
     private void Awake()
     {
@@ -44,6 +47,8 @@ public class TimerManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
     }
+
+    // Initializes, Firebase, registers event listeners and starts timer when user is logged in
 
     private void Start()
     {
@@ -61,6 +66,7 @@ public class TimerManager : MonoBehaviour
             ResetTimer();
     }
 
+    // Remove event listensers when TimeManager is destroyed
     private void OnDestroy()
     {
         if (Instance == this)
@@ -72,16 +78,21 @@ public class TimerManager : MonoBehaviour
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
+    // Update timer visibility when new scene loaded
+
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         UpdateTimerVisibility(scene.name);
     }
 
+    // Displays the timer only in certain scene (StartScreenScene and LeaderboardScene)
     private void UpdateTimerVisibility(string sceneName)
     {
         if (timerCanvas != null)
             timerCanvas.SetActive(sceneName == timerSceneName);
     }
+
+    // Detect login/logout changes, Start new timer session when log in, resets timer when log out
 
     private void OnAuthStateChanged(object sender, EventArgs e)
     {
@@ -98,6 +109,7 @@ public class TimerManager : MonoBehaviour
         }
     }
 
+    // Initializes player timer session and retrieve previously save total playtime from Firebase
     private void StartUserSession(string userId)
     {
         currentUserId = userId;
@@ -138,6 +150,8 @@ public class TimerManager : MonoBehaviour
         });
     }
 
+    // Update
+    // Track total playtime and current session time, sync to firebase at the set interval
     private void Update()
     {
         if (!isTimerRunning || string.IsNullOrEmpty(currentUserId))
@@ -163,6 +177,8 @@ public class TimerManager : MonoBehaviour
         }
     }
 
+    // Save play time and current session time to Firebase
+
     private void SavePlaytimeToFirebase(
         string userId,
         double total,
@@ -187,6 +203,8 @@ public class TimerManager : MonoBehaviour
                 Debug.LogWarning("Playtime sync failed: " + task.Exception);
             });
     }
+
+    // Saves the current playtime before navigating to leaderboard
 
     public IEnumerator SaveCurrentPlaytimeCoroutine()
     {
@@ -214,6 +232,7 @@ public class TimerManager : MonoBehaviour
             Debug.Log("Playtime saved before leaderboard.");
     }
 
+    // Save playtime before logging out and stop timer and resets its variable after saving
     public IEnumerator StopAndSaveCoroutine()
     {
         if (isSaving)
@@ -253,6 +272,7 @@ public class TimerManager : MonoBehaviour
         
     }
 
+    // Saves playtime when application is paused
     private void OnApplicationPause(bool pauseStatus)
     {
         if (pauseStatus && isTimerRunning)
@@ -265,6 +285,7 @@ public class TimerManager : MonoBehaviour
         }
     }
 
+    // Attempt to save latest play time when app closes
     private void OnApplicationQuit()
     {
         if (isTimerRunning)
@@ -277,6 +298,8 @@ public class TimerManager : MonoBehaviour
         }
     }
 
+    // Reset timer when user logs out
+
     private void ResetTimer()
     {
         isTimerRunning = false;
@@ -288,6 +311,8 @@ public class TimerManager : MonoBehaviour
         UpdateTimerUI();
     }
 
+    // Update total play time and current session time displayed in UI
+
     private void UpdateTimerUI()
     {
         if (totalTimeText != null)
@@ -297,6 +322,7 @@ public class TimerManager : MonoBehaviour
             sessionTimeText.text = "Session: " + FormatTime(sessionSeconds);
     }
 
+    // Convert seconds into Hour, Minute, Seconds format for display
     private string FormatTime(double seconds)
     {
         TimeSpan time = TimeSpan.FromSeconds(Math.Max(0, seconds));

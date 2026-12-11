@@ -39,6 +39,7 @@ public class Leaderboard : MonoBehaviour
         public long totalPlaytime;
     }
 
+    // Initializes Firebase when LeaderboardScene starts, load after successfully initialized
     private void Start()
     {
         FirebaseApp.CheckAndFixDependenciesAsync()
@@ -55,6 +56,8 @@ public class Leaderboard : MonoBehaviour
                 LoadLeaderboard();
             });
     }
+
+    // Retrieves data from Firebase, read player names, play time, and sorts players from most to least
 
     public void LoadLeaderboard()
     {
@@ -116,8 +119,10 @@ public class Leaderboard : MonoBehaviour
             });
     }
 
+    // Update positions using retrieved players data
     private void DisplayLeaderboard(List<PlayerData> players)
     {
+        // Update
         // For Top 1,2,3
         UpdateTopPlayer(0, players, top1Name, top1Playtime);
         UpdateTopPlayer(1, players, top2Name, top2Playtime);
@@ -133,6 +138,7 @@ public class Leaderboard : MonoBehaviour
         );
     }
 
+    // Display player's name and play time
     private void UpdateTopPlayer(
         int index,
         List<PlayerData> players,
@@ -180,6 +186,7 @@ public class Leaderboard : MonoBehaviour
             return;
         }
 
+        // Display this if there's not enough players
         if (index >= players.Count)
         {
             nameText.text = "---";
@@ -191,6 +198,7 @@ public class Leaderboard : MonoBehaviour
         playtimeText.text = FormatTime(players[index].totalPlaytime);
     }
 
+    // Convert total playtime in Hour, Minute, Seconds Format
     private string FormatTime(long seconds)
     {
         TimeSpan time = TimeSpan.FromSeconds(seconds);
@@ -203,6 +211,7 @@ public class Leaderboard : MonoBehaviour
         );
     }
 
+    // Update loading text displayed in leaderboard UI
     private void SetLoadingText(string message)
     {
         if(loadingText != null)

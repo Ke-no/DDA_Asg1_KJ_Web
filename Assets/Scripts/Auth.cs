@@ -30,22 +30,26 @@ public class Auth : MonoBehaviour
     private bool hasPlayedHorizontalAnimation = false;
     private int cachedExperienceVisits = 0;
 
+    // Subscribes to scene loaded event when object is enabled
     private void OnEnable()
     {
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
+    // Unsubscribes to scene loaded event when object is disabled
     private void OnDisable()
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
+    // Locks History Notepad button and starts firebase initialization
     private void Start()
     {
         SetHistoryButtonLocked(true);
         InitializeFirebase();
     }
 
+    // Refreshes History Notepad button state when new scene is loaded
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (firebaseReady && auth != null && auth.CurrentUser != null)
@@ -53,9 +57,9 @@ public class Auth : MonoBehaviour
             RefreshHistoryButtonState();
         }
     }
-
     private void InitializeFirebase()
     {
+        // Check Firebase dependencies and initializes Firebase Authentication
         FirebaseApp.CheckAndFixDependenciesAsync()
         .ContinueWithOnMainThread(task =>
         {
@@ -83,6 +87,7 @@ public class Auth : MonoBehaviour
         });
     }
 
+    // Check if Firebase has finished initializing
     private bool CheckFirebase()
     {
         if (!firebaseReady || auth == null)
@@ -613,6 +618,7 @@ public class Auth : MonoBehaviour
             });
     }
 
+    // Update player's Firebase Authentication password
     private void UpdateUserPassword(FirebaseUser user, string newPassword)
     {
         if (user == null)
