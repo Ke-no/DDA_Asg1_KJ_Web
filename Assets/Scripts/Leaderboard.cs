@@ -87,7 +87,7 @@ public class Leaderboard : MonoBehaviour
                 {
                     string playerName =
                     user.Child("name").Value != null? 
-                    user.Child("name").Value.ToString(): "Unknown Player";
+                    user.Child("name").Value.ToString(): "Guest";
 
                     object timeValue = user.Child("totalPlaytimeSeconds").Value;
 
