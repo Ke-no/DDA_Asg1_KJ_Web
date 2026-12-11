@@ -5,28 +5,28 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/SignupScene.unity
     guid: b62c8a2070d807c4d983338de2865ba0
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/LoginScene.unity
     guid: 1470ffa36d474d4468e7e6dc72d09c0c
-  - enabled: 1
-    path: Assets/Scenes/LoadingScreenScene.unity
+  - enabled: 0
+    path: Assets/Scenes/LoadingscreenScene.unity
     guid: 3048753c506a95b439d575e8c025bea3
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/StartScreenScene.unity
     guid: 6293fda89b5a24249a9599bf7db170af
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/HistoryScene.unity
     guid: a1063dbbcc1d00946a18a040f9f9d97a
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/ChangePasswordScene.unity
     guid: d298d6e1f71fa8e4f81d235f0dedb28d
   - enabled: 1
     path: Assets/Scenes/Horizontals_Animation.unity
     guid: 7b94d7e4153c77f4a8d612c69839f0fc
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/LeaderboardScene.unity
     guid: fc8a952eef21f9a41ae9ee8efb4d7cae
   m_configObjects:
