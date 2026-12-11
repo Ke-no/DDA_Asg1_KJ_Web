@@ -1,89 +1,61 @@
-// Uploads the Horizontals AR experience results for the logged-in user to the Realtime Database
+// Uploads the Horizontals AR experience results for the logged in user:
+//     users/{userID}/horizontalsExperience/pouchColours        (big, medium, small)
+//     users/{userID}/horizontalsExperience/experienceCompleted (true / false)
 
-using System;
-using System.Collections.Generic;
 using UnityEngine;
 
-[DisallowMultipleComponent]
 public class FirebaseUpdater : FirebaseUserDataUploader
 {
-    private const string ColoursNode = "pouchColours";
-    private const string CompletedNode = "experienceCompleted";
-
+    //optional, the pouch controller is spawned at runtime so it is found automatically if left empty
     [SerializeField] private PouchColoringController pouchColoring;
-    [SerializeField] private bool markNotCompletedOnStart = true;
 
-    // Records that the user has started the experience without overwriting a previous completion.
     private void Start()
     {
-        if (markNotCompletedOnStart)
-            SetValueIfMissing(CompletedNode, false);
+        //player has started the experience, but don't overwrite it if they already completed it before
+        SaveValueIfEmpty("experienceCompleted", false);
     }
 
-    // Uploads the three pouch colours the user picked.
-    public void UploadPouchColours(Color big, Color medium, Color small, Action<bool> onComplete = null)
+    //upload the 3 pouch colours the player picked
+    public void UploadPouchColours(Color big, Color medium, Color small)
     {
-        var colours = new Dictionary<string, object>
-        {
-            { "big", ToHex(big) },
-            { "medium", ToHex(medium) },
-            { "small", ToHex(small) },
-        };
-        UpdateValues(ColoursNode, colours, onComplete);
+        //create a pouch colours object, colours are saved as hex e.g. "#A1B2C3"
+        var colours = new PouchColours();
+        colours.big = "#" + ColorUtility.ToHtmlStringRGB(big);
+        colours.medium = "#" + ColorUtility.ToHtmlStringRGB(medium);
+        colours.small = "#" + ColorUtility.ToHtmlStringRGB(small);
+
+        //convert colours to json
+        var json = JsonUtility.ToJson(colours);
+
+        //save json to firebase
+        SaveJson("pouchColours", json);
     }
 
-    // Reads the current colours from a pouch colouring controller and uploads them.
-    public void UploadPouchColours(PouchColoringController controller, Action<bool> onComplete = null)
-    {
-        if (controller == null)
-        {
-            Debug.LogWarning("No pouch colouring controller was given, so no colours were uploaded.", this);
-            onComplete?.Invoke(false);
-            return;
-        }
-        UploadPouchColours(controller.BigColor, controller.MediumColor, controller.SmallColor, onComplete);
-    }
-
-    // Saves whether the user has completed the experience.
+    //save whether the player has completed the experience
     public void SetExperienceCompleted(bool completed)
     {
-        SetValue(CompletedNode, completed);
+        SaveValue("experienceCompleted", completed);
     }
 
-    // Saves the confirmed pouch colours and marks the experience as completed, in a single write.
+    //called by HorizontalsExperienceEnd when the pouch animation finishes
     public void SaveCompletedExperience()
     {
-        var updates = new Dictionary<string, object> { { CompletedNode, true } };
-
-        PouchColoringController controller = FindPouchColoring();
-        if (controller != null && controller.IsComplete)
+        //find the pouch controller if it wasn't assigned in the inspector
+        if (pouchColoring == null)
         {
-            updates[$"{ColoursNode}/big"] = ToHex(controller.BigColor);
-            updates[$"{ColoursNode}/medium"] = ToHex(controller.MediumColor);
-            updates[$"{ColoursNode}/small"] = ToHex(controller.SmallColor);
+            pouchColoring = FindFirstObjectByType<PouchColoringController>();
+        }
+
+        //only upload colours if the player confirmed their pouch design
+        if (pouchColoring != null && pouchColoring.IsComplete)
+        {
+            UploadPouchColours(pouchColoring.BigColor, pouchColoring.MediumColor, pouchColoring.SmallColor);
         }
         else
         {
-            Debug.LogWarning("No confirmed pouch design was found, so only experienceCompleted was uploaded.", this);
+            Debug.Log("No confirmed pouch design found, colours were not uploaded.");
         }
 
-        UpdateValues(string.Empty, updates);
+        SetExperienceCompleted(true);
     }
-
-    // Uses the assigned controller, or finds the one created at runtime in this scene.
-    private PouchColoringController FindPouchColoring()
-    {
-        if (pouchColoring != null)
-            return pouchColoring;
-
-        foreach (PouchColoringController candidate in FindObjectsByType<PouchColoringController>(FindObjectsSortMode.None))
-        {
-            if (candidate.gameObject.scene == gameObject.scene)
-                return pouchColoring = candidate;
-        }
-        return null;
-    }
-
-    // Converts a colour to a readable hex string such as "#A1B2C3".
-    private static string ToHex(Color colour) => "#" + ColorUtility.ToHtmlStringRGB(colour);
 }

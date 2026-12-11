@@ -1,115 +1,121 @@
-// Script that links the AR experience to the Firebase Realtime Database.
+// Base script that links the AR experience to the Firebase Realtime Database.
+// Everything is saved under the logged in user: users/{userID}/horizontalsExperience/...
+// Other scripts can reference this with [SerializeField] and call SaveValue or SaveJson.
 
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using Firebase;
+using UnityEngine;
 using Firebase.Auth;
 using Firebase.Database;
 using Firebase.Extensions;
-using UnityEngine;
 
 public class FirebaseUserDataUploader : MonoBehaviour
 {
-    private const string UsersNode = "users";
-
+    //name of the folder under the user where the data is saved
     [SerializeField] private string rootNode = "horizontalsExperience";
-    [SerializeField] private bool logUploads = true;
 
-    // Shared by every uploader so Firebase's dependency check only runs once.
-    private static Task<DependencyStatus> dependencyCheck;
-
-    // Gives other scripts the node this component writes into.
-    public string RootNode => rootNode;
-
-    // Returns the logged-in user's ID, or null when Firebase isn't ready or nobody is logged in.
-    public static string CurrentUserId
+    //get the database spot for the logged in user
+    public DatabaseReference GetUserReference()
     {
-        get
+        var user = FirebaseAuth.DefaultInstance.CurrentUser;
+
+        //nobody is logged in, so there is no user ID to save under
+        if (user == null)
         {
-            if (dependencyCheck == null || !dependencyCheck.IsCompleted || dependencyCheck.IsFaulted
-                || dependencyCheck.IsCanceled || dependencyCheck.Result != DependencyStatus.Available)
-                return null;
-            return FirebaseAuth.DefaultInstance.CurrentUser?.UserId;
+            Debug.Log("No user is logged in, data was not saved.");
+            return null;
         }
+
+        return FirebaseDatabase.DefaultInstance
+        .GetReference("users")
+        .Child(user.UserId)
+        .Child(rootNode);
     }
 
-    // Writes one value to users/{userId}/{rootNode}/{path}, replacing what was there.
-    public void SetValue(string path, object value, Action<bool> onComplete = null)
+    //save a single value, e.g. a bool, number or string
+    public void SaveValue(string key, object value)
     {
-        Upload(path, reference => reference.SetValueAsync(value), onComplete);
-    }
-
-    // Writes several children under users/{userId}/{rootNode}/{path} without removing the other children.
-    // Keys can contain slashes (e.g. "pouchColours/big") to update nested values in one write.
-    public void UpdateValues(string path, IDictionary<string, object> values, Action<bool> onComplete = null)
-    {
-        Upload(path, reference => reference.UpdateChildrenAsync(values), onComplete);
-    }
-
-    // Writes a value only if nothing is stored there yet, so existing data is never overwritten.
-    public void SetValueIfMissing(string path, object value, Action<bool> onComplete = null)
-    {
-        Upload(path, reference => reference.RunTransaction(data =>
+        var userReference = GetUserReference();
+        if (userReference == null)
         {
-            if (data.Value == null)
-                data.Value = value;
-            return TransactionResult.Success(data);
-        }), onComplete);
-    }
+            return;
+        }
 
-    // Waits for Firebase, checks that a user is logged in, then runs the write on the user's node.
-    private void Upload(string path, Func<DatabaseReference, Task> write, Action<bool> onComplete)
-    {
-        string fullPath = string.IsNullOrWhiteSpace(path) ? rootNode : $"{rootNode}/{path}";
-
-        EnsureFirebaseReady().ContinueWithOnMainThread(ready =>
+        userReference.Child(key)
+        .SetValueAsync(value)
+        .ContinueWithOnMainThread(task =>
         {
-            if (!ready.Result)
+            if (task.IsFaulted)
             {
-                Debug.LogError($"Firebase is not available, so '{fullPath}' was not uploaded.");
-                onComplete?.Invoke(false);
-                return;
+                Debug.LogError(task.Exception);
             }
-
-            string userId = FirebaseAuth.DefaultInstance.CurrentUser?.UserId;
-            if (string.IsNullOrEmpty(userId))
+            else if (task.IsCanceled)
             {
-                Debug.LogWarning($"No user is logged in, so '{fullPath}' was not uploaded.");
-                onComplete?.Invoke(false);
-                return;
+                Debug.Log($"Saving {key} canceled.");
             }
-
-            write(GetUserReference(userId, path)).ContinueWithOnMainThread(task =>
+            else
             {
-                bool succeeded = !task.IsFaulted && !task.IsCanceled;
-                if (!succeeded)
-                    Debug.LogError($"Firebase upload to users/{userId}/{fullPath} failed: {task.Exception}");
-                else if (logUploads)
-                    Debug.Log($"Firebase upload to users/{userId}/{fullPath} succeeded.");
-                onComplete?.Invoke(succeeded);
-            });
+                Debug.Log($"{key} saved to Firebase.");
+            }
         });
     }
 
-    // Builds the reference users/{userId}/{rootNode}/{path}.
-    private DatabaseReference GetUserReference(string userId, string path)
+    //save a whole object that was converted to json with JsonUtility.ToJson
+    public void SaveJson(string key, string json)
     {
-        DatabaseReference reference = FirebaseDatabase.DefaultInstance.GetReference(UsersNode).Child(userId);
-        if (!string.IsNullOrWhiteSpace(rootNode))
-            reference = reference.Child(rootNode.Trim('/'));
-        if (!string.IsNullOrWhiteSpace(path))
-            reference = reference.Child(path.Trim('/'));
-        return reference;
+        var userReference = GetUserReference();
+        if (userReference == null)
+        {
+            return;
+        }
+
+        userReference.Child(key)
+        .SetRawJsonValueAsync(json)
+        .ContinueWithOnMainThread(task =>
+        {
+            if (task.IsFaulted)
+            {
+                Debug.LogError(task.Exception);
+            }
+            else if (task.IsCanceled)
+            {
+                Debug.Log($"Saving {key} canceled.");
+            }
+            else
+            {
+                Debug.Log($"{key} saved to Firebase.");
+            }
+        });
     }
 
-    // Runs Firebase's dependency check once and reports whether Firebase can be used.
-    private static Task<bool> EnsureFirebaseReady()
+    //save a value only if nothing is saved there yet, so old data is not overwritten
+    public void SaveValueIfEmpty(string key, object value)
     {
-        if (dependencyCheck == null || dependencyCheck.IsFaulted || dependencyCheck.IsCanceled)
-            dependencyCheck = FirebaseApp.CheckAndFixDependenciesAsync();
+        var userReference = GetUserReference();
+        if (userReference == null)
+        {
+            return;
+        }
 
-        return dependencyCheck.ContinueWith(task =>
-            !task.IsFaulted && !task.IsCanceled && task.Result == DependencyStatus.Available);
+        //read what is saved first
+        userReference.Child(key)
+        .GetValueAsync()
+        .ContinueWithOnMainThread(task =>
+        {
+            if (task.IsFaulted)
+            {
+                Debug.LogError(task.Exception);
+                return;
+            }
+            else if (task.IsCanceled)
+            {
+                Debug.Log($"Reading {key} canceled.");
+                return;
+            }
+
+            //only save if there is no data yet
+            if (!task.Result.Exists)
+            {
+                SaveValue(key, value);
+            }
+        });
     }
 }
