@@ -31,6 +31,8 @@ public sealed class HorizontalsExperienceEnd : MonoBehaviour
             return;
 
         animationFinished = true;
+        if (firebaseUpdater != null)
+            firebaseUpdater.SaveCompletedExperience();
         if (aimInput != null)
             aimInput.DisableForShowcase();
         ShowRedemption();
