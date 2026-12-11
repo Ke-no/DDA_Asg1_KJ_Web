@@ -379,7 +379,9 @@ MonoBehaviour:
   nameInput: {fileID: 0}
   currentPasswordInput: {fileID: 0}
   newPasswordInput: {fileID: 0}
-  eventInfo: {fileID: 112165887}
+  eventInfo: {fileID: 0}
+  historyButton: {fileID: 0}
+  historyLockIcon: {fileID: 0}
 --- !u!1 &112165885
 GameObject:
   m_ObjectHideFlags: 0
@@ -397,7 +399,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &112165886
 RectTransform:
   m_ObjectHideFlags: 0

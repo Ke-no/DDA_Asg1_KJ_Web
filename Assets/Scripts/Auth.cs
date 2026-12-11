@@ -331,6 +331,18 @@ public class Auth : MonoBehaviour
 
     public void GoToLeaderboardScene()
     {
+        StartCoroutine(GoToLeaderboardSceneRoutine());
+    }
+
+    private IEnumerator GoToLeaderboardSceneRoutine()
+    {
+        if (TimerManager.Instance != null)
+        {
+            yield return StartCoroutine(
+                TimerManager.Instance.SaveCurrentPlaytimeCoroutine()
+            );
+        }
+
         SceneManager.LoadScene("LeaderboardScene");
     }
 

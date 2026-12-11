@@ -69,8 +69,6 @@ public class Leaderboard : MonoBehaviour
 
         databaseReference
             .Child("users")
-            .OrderByChild("totalPlaytimeSeconds")
-            .LimitToLast(100)
             .GetValueAsync()
             .ContinueWithOnMainThread(task =>
             {
@@ -92,7 +90,7 @@ public class Leaderboard : MonoBehaviour
                     user.Child("name").Value != null? 
                     user.Child("name").Value.ToString(): "Guest";
 
-                    object timeValue = user.Child("totalPlaytimeSeconds").Value;
+                    object timeValue = user.Child("playerStatistics").Child("totalPlaytimeSeconds").Value;
 
                     long playtime = 0;
 
@@ -106,7 +104,7 @@ public class Leaderboard : MonoBehaviour
                             CultureInfo.InvariantCulture,
                             out parsedTime))
                         {
-                            playtime = (long)parsedTime;
+                            playtime = (long)Math.Max(0, parsedTime);
                         }
                     }
 
@@ -201,7 +199,7 @@ public class Leaderboard : MonoBehaviour
     // Convert total playtime in Hour, Minute, Seconds Format
     private string FormatTime(long seconds)
     {
-        TimeSpan time = TimeSpan.FromSeconds(seconds);
+        TimeSpan time = TimeSpan.FromSeconds(Math.Max(0, seconds));
 
         return string.Format(
             "{0:00}:{1:00}:{2:00}",
