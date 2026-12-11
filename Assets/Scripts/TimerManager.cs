@@ -110,6 +110,7 @@ public class TimerManager : MonoBehaviour
 
         dbRef.Child("users")
         .Child(userId)
+        .Child("playerStatistics")
         .Child("totalPlaytimeSeconds")
         .GetValueAsync()
         .ContinueWithOnMainThread(task =>
@@ -172,12 +173,13 @@ public class TimerManager : MonoBehaviour
 
         var updates = new Dictionary<string, object>
         {
-            {"totalPlaytimeSeconds", (long)Math.Floor(total) },
+            {"totalPlaytimeSeconds", (long)Math.Floor(total)},
             {"lastSessionSeconds", (long)Math.Floor(session)}
         };
 
         dbRef.Child("users")
             .Child(userId)
+            .Child("playerStatistics")
             .UpdateChildrenAsync(updates)
             .ContinueWithOnMainThread(task =>
             {
@@ -201,6 +203,7 @@ public class TimerManager : MonoBehaviour
 
         var saveTask = dbRef.Child("users")
             .Child(userId)
+            .Child("playerStatistics")
             .UpdateChildrenAsync(updates);
 
         yield return new WaitUntil(() => saveTask.IsCompleted);
@@ -234,6 +237,7 @@ public class TimerManager : MonoBehaviour
 
             var saveTask = dbRef.Child("users")
                 .Child(userToSave)
+                .Child("playerStatistics")
                 .UpdateChildrenAsync(updates);
 
             yield return new WaitUntil(() => saveTask.IsCompleted);

@@ -134,6 +134,7 @@ public class Auth : MonoBehaviour
         FirebaseDatabase.DefaultInstance
             .GetReference("users")
             .Child(auth.CurrentUser.UserId)
+            .Child("playerStatistics")
             .Child("experienceVisits")
             .GetValueAsync()
             .ContinueWithOnMainThread(task =>
@@ -184,6 +185,7 @@ public class Auth : MonoBehaviour
         DatabaseReference visitsRef = FirebaseDatabase.DefaultInstance
             .GetReference("users")
             .Child(user.UserId)
+            .Child("playerStatistics")
             .Child("experienceVisits");
         
         visitsRef.RunTransaction(mutableData =>
@@ -289,6 +291,7 @@ public class Auth : MonoBehaviour
         FirebaseDatabase.DefaultInstance
             .GetReference("users")
             .Child(auth.CurrentUser.UserId)
+            .Child("playerStatistics")
             .Child("experienceVisits")
             .GetValueAsync()
             .ContinueWithOnMainThread(task =>
@@ -363,9 +366,16 @@ public class Auth : MonoBehaviour
             {
                 {"name", playerName},
                 {"email", email},
-                {"totalPlaytimeSeconds", 0d},
-                {"lastSessionSeconds", 0d},
-                {"experienceVisits", 0}
+
+                {"playerStatistics", new Dictionary<string, object>
+                    {
+                        {"totalPlaytimeSeconds", 0d},
+                        {"lastSessionSeconds", 0d},
+                        {"experienceVisits", 0},
+                        {"loginAmount", 0},
+                        {"numberofChangePassword", 0}
+                    }
+                }
             };
 
             FirebaseDatabase.DefaultInstance
@@ -419,10 +429,83 @@ public class Auth : MonoBehaviour
 
                 Debug.Log("Log in successful " + user.Email);
                 ShowMessage("Log in Successful");
+                IncreaseLoginAmount(user);
                 RefreshHistoryButtonState();
-
                 SceneManager.LoadScene("LoadingScreenScene");
             });
+    }
+
+    private void IncreaseLoginAmount(FirebaseUser user)
+    {
+        if (user == null)
+            return;
+
+        DatabaseReference loginRef = 
+        FirebaseDatabase.DefaultInstance
+            .GetReference("users")
+            .Child(user.UserId)
+            .Child("playerStatistics")
+            .Child("loginAmount");
+
+        loginRef.RunTransaction(mutableData =>
+        {
+            long currentAmount = 0;
+
+            if (mutableData.Value != null && long.TryParse(mutableData.Value.ToString(), out long parsed))
+            {
+                currentAmount = parsed;
+            }
+
+            mutableData.Value = currentAmount + 1;
+
+            return TransactionResult.Success(mutableData);
+            
+        }).ContinueWithOnMainThread(task =>
+        {
+            if (task.IsCanceled || task.IsFaulted)
+            {
+                Debug.LogError("Fail to update loginAmount: " + task.Exception);
+                    return;
+            }
+
+            Debug.Log("Login amount updated Successfully");
+        });
+        
+    }
+
+    private void IncreasePasswordChangeAmount(FirebaseUser user)
+    {
+        if (user == null)
+            return;
+        
+        DatabaseReference passwordRef =
+        FirebaseDatabase.DefaultInstance
+            .GetReference("users")
+            .Child(user.UserId)
+            .Child("playerStatistics")
+            .Child("numberofChangePassword");
+
+        passwordRef.RunTransaction(mutableData =>
+        {
+            long currentAmount = 0;
+
+            if (mutableData.Value != null && long.TryParse(mutableData.Value.ToString(), out long parsed))
+            {
+                currentAmount = parsed;
+            }
+
+            mutableData.Value = currentAmount + 1;
+            return TransactionResult.Success(mutableData);
+        }).ContinueWithOnMainThread(task =>
+        {
+            if (task.IsCanceled || task.IsFaulted)
+            {
+                Debug.LogError("Fail to update password change amount: " + task.Exception);
+                    return;
+            }
+
+            Debug.Log("Password change amount updated Successfully");
+        });
     }
 
     // Logout
@@ -548,6 +631,7 @@ public class Auth : MonoBehaviour
                 }
                 
                 ShowMessage("Password changed Successfully");
+                IncreasePasswordChangeAmount(user);
 
                 if (currentPasswordInput != null) 
                     currentPasswordInput.text = "";
