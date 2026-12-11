@@ -1,3 +1,5 @@
+// Plays and tracks the pouch completion animation.
+
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -15,9 +17,12 @@ public sealed class PouchAnimationEvents : MonoBehaviour
     private static readonly int PlayShowcase = Animator.StringToHash("PlayShowcase");
     private bool playing;
 
+    // Shows whether the pouch completion animation has finished.
     public bool IsFinished { get; private set; }
+    // Provides the event raised after the completion animation finishes.
     public UnityEvent OnPouchAnimationCompleted => onPouchAnimationCompleted;
 
+    // Starts the pouch completion animation when the controller allows it.
     public void BeginCompletion()
     {
         if (playing || IsFinished || !isActiveAndEnabled || animator == null ||
@@ -29,7 +34,7 @@ public sealed class PouchAnimationEvents : MonoBehaviour
         animator.SetTrigger(PlayCompletion);
     }
 
-    // Add this Animation Event at the end of the PouchCompletion clip.
+    // Handles the animation event at the end of the PouchCompletion clip.
     public void OnPouchAnimationComplete()
     {
         if (!playing || !isActiveAndEnabled ||

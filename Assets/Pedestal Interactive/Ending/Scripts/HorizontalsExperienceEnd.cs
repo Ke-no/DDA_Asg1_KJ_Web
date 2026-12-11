@@ -15,6 +15,7 @@ public sealed class HorizontalsExperienceEnd : MonoBehaviour
     [SerializeField] private GameObject blackScreen;
     [SerializeField] private PouchRedemptionUI redemptionUI;
     [SerializeField] private ExperienceAimInput aimInput;
+    [SerializeField] private FirebaseUpdater firebaseUpdater;
 
     private readonly List<(AudioSource source, float volume)> playingAudio = new();
     private bool animationFinished;

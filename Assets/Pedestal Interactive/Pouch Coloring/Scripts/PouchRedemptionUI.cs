@@ -1,7 +1,10 @@
+//Script that manages the redemption UI panel shown after the pouch animation finishes.
+
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
+// Handles the panel shown after the pouch gets redeemed.
 [DisallowMultipleComponent]
 public sealed class PouchRedemptionUI : MonoBehaviour
 {
@@ -15,11 +18,16 @@ public sealed class PouchRedemptionUI : MonoBehaviour
     private bool showing;
     private bool submitted;
 
+    // Tells other scripts whether the redemption panel is currently visible.
     public bool IsShowing => showing && gameObject.activeInHierarchy;
+    // Tells other scripts whether the player already submitted the redemption.
     public bool HasSubmitted => submitted;
+    // Gives access to the panel's canvas group.
     public CanvasGroup PanelGroup => panelGroup;
+    // Gives access to the button used after the pouch is scanned.
     public Button ScannedButton => scannedButton;
 
+    // Sets up the hidden, non-interactive panel state.
     private void Awake()
     {
         SetInput(false);
@@ -27,11 +35,13 @@ public sealed class PouchRedemptionUI : MonoBehaviour
         scannedButton.interactable = false;
     }
 
+    // Makes sure the scanned button responds while this panel is enabled.
     private void OnEnable()
     {
         scannedButton.onClick.AddListener(OnScannedButtonPressed);
     }
 
+    // Cleans up listeners and stops any fade when the panel is disabled.
     private void OnDisable()
     {
         scannedButton.onClick.RemoveListener(OnScannedButtonPressed);
@@ -39,6 +49,7 @@ public sealed class PouchRedemptionUI : MonoBehaviour
         SetInput(false);
     }
 
+    // Opens the redemption panel and fades it in.
     public void Show()
     {
         StopFade();
@@ -60,6 +71,7 @@ public sealed class PouchRedemptionUI : MonoBehaviour
         fade = StartCoroutine(FadeIn());
     }
 
+    // Hides the panel without a fade during the scene transition.
     public void HideForTransition()
     {
         StopFade();
@@ -70,6 +82,7 @@ public sealed class PouchRedemptionUI : MonoBehaviour
         gameObject.SetActive(false);
     }
 
+    // Fades the panel in over the configured duration.
     private IEnumerator FadeIn()
     {
         float elapsed = 0f;
@@ -84,6 +97,7 @@ public sealed class PouchRedemptionUI : MonoBehaviour
         FinishFadeIn();
     }
 
+    // Finishes the fade and enables the redemption controls.
     private void FinishFadeIn()
     {
         panelGroup.alpha = 1f;
@@ -91,6 +105,7 @@ public sealed class PouchRedemptionUI : MonoBehaviour
         scannedButton.interactable = true;
     }
 
+    // Handles the scanned button and starts the return to the home scene.
     private void OnScannedButtonPressed()
     {
         if (!showing || submitted || !panelGroup.interactable)
@@ -110,12 +125,14 @@ public sealed class PouchRedemptionUI : MonoBehaviour
         }
     }
 
+    // Toggles whether the panel accepts pointer input.
     private void SetInput(bool enabled)
     {
         panelGroup.interactable = enabled;
         panelGroup.blocksRaycasts = enabled;
     }
 
+    // Stops the current fade coroutine, if one is running.
     private void StopFade()
     {
         if (fade == null)

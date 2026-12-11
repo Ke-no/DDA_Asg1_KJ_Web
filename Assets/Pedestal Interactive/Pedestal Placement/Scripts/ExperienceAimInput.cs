@@ -1,5 +1,5 @@
-//Script for managing user input for aiming the crosshair in the experience, storing the current interaction mode, handling touch and mouse input, and interacting with the book, pedestal, and pouches.
-
+//Script for managing user input for aiming the crosshair in the experience, storing the current interaction mode, 
+// handling touch and mouse input, and interacting with the book, pedestal, and pouches.
 
 using System.Collections.Generic;
 using UnityEngine;
