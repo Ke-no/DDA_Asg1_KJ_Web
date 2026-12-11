@@ -8,6 +8,7 @@ using Firebase.Extensions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class Auth : MonoBehaviour
 {
@@ -20,12 +21,37 @@ public class Auth : MonoBehaviour
 
     [Header("Message")]
     public TMP_Text eventInfo;
+
+    [Header("History Notepad Lock")]
+    public Button historyButton;
+    public GameObject historyLockIcon;
     private FirebaseAuth auth;
     private bool firebaseReady = false;
+    private bool hasPlayedHorizontalAnimation = false;
+    private int cachedExperienceVisits = 0;
+
+    private void OnEnable()
+    {
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
 
     private void Start()
     {
+        SetHistoryButtonLocked(true);
         InitializeFirebase();
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (firebaseReady && auth != null && auth.CurrentUser != null)
+        {
+            RefreshHistoryButtonState();
+        }
     }
 
     private void InitializeFirebase()
@@ -37,13 +63,15 @@ public class Auth : MonoBehaviour
             {
                 Debug.LogError(task.Exception);
                 ShowMessage("Firebase initialization failed");
+                SetHistoryButtonLocked(true);
                 return;
             }
 
             if (task.Result != DependencyStatus.Available)
             {
                 Debug.LogError("Firebase unavailable: " + task.Result);
-                ShowMessage("Firebase is unavilable");
+                ShowMessage("Firebase is unavailable");
+                SetHistoryButtonLocked(true);
                 return;
             }
 
@@ -51,6 +79,7 @@ public class Auth : MonoBehaviour
             firebaseReady = true;
 
             Debug.Log("Firebase initialized successfully");
+            RefreshHistoryButtonState();
         });
     }
 
@@ -68,8 +97,8 @@ public class Auth : MonoBehaviour
     // Message Handling
     private void ShowMessage(string message)
     {
-    if (eventInfo != null)
-        eventInfo.text = message;
+        if (eventInfo != null)
+            eventInfo.text = message;
     }
 
     private void ClearMessage()
@@ -88,6 +117,105 @@ public class Auth : MonoBehaviour
             }
         }
         return true;
+    }
+
+    // History Notepad Button lock & Experience tracking
+
+    public void RefreshHistoryButtonState()
+    {
+        if (!CheckFirebase() || auth.CurrentUser == null)
+        {
+            cachedExperienceVisits = 0;
+            hasPlayedHorizontalAnimation = false;
+            SetHistoryButtonLocked(true);
+            return;
+        }
+
+        FirebaseDatabase.DefaultInstance
+            .GetReference("users")
+            .Child(auth.CurrentUser.UserId)
+            .Child("experienceVisits")
+            .GetValueAsync()
+            .ContinueWithOnMainThread(task =>
+            {
+                if (task.IsCanceled || task.IsFaulted)
+                {
+                    Debug.LogError(task.Exception);
+                    SetHistoryButtonLocked(true);
+                    return;
+                }
+
+                long visits = 0;
+                if (task.Result.Exists && task.Result.Value != null && long.TryParse(task.Result.Value.ToString(), out long parsedVisits))
+                {
+                    visits = parsedVisits;
+                }
+
+                cachedExperienceVisits = (int)visits;
+                hasPlayedHorizontalAnimation = visits >= 1;
+                SetHistoryButtonLocked(!hasPlayedHorizontalAnimation);
+            });
+    }
+
+    public void SetHistoryButtonLocked(bool isLocked)
+    {
+        if (historyButton != null)
+        {
+            historyButton.interactable = !isLocked;
+        }
+
+        if (historyLockIcon != null)
+        {
+            historyLockIcon.SetActive(isLocked);
+        }
+    }
+
+    public void OnExperienceButtonClicked()
+    {
+        if(!CheckFirebase())
+            return;
+
+        FirebaseUser user = auth.CurrentUser;
+        if (user == null)
+        {
+            return;
+        }
+
+        DatabaseReference visitsRef = FirebaseDatabase.DefaultInstance
+            .GetReference("users")
+            .Child(user.UserId)
+            .Child("experienceVisits");
+        
+        visitsRef.RunTransaction(mutableData =>
+        {
+            long currentVisits = 0;
+            if (mutableData.Value != null && long.TryParse(mutableData.Value.ToString(), out long parsed))
+            {
+                currentVisits = parsed;
+            }
+
+            mutableData.Value = currentVisits + 1;
+            return TransactionResult.Success(mutableData);
+        }).ContinueWithOnMainThread (task =>
+        {
+            if (task.IsCanceled || task.IsFaulted)
+            {
+                Debug.LogError(task.Exception);
+                return;
+            }
+
+            long updatedVisits = 0;
+            if (task.Result.Value != null && long.TryParse(task.Result.Value.ToString(), out long newCount))
+            {
+                    updatedVisits = newCount;
+             }
+
+                cachedExperienceVisits = (int)updatedVisits;
+                hasPlayedHorizontalAnimation = updatedVisits >= 1;
+                SetHistoryButtonLocked(!hasPlayedHorizontalAnimation);
+
+                SceneManager.LoadScene("Horizontals_Animation");
+            });
     }
 
     // Error Handling
@@ -147,8 +275,46 @@ public class Auth : MonoBehaviour
 
     public void GoToHistoryScene()
     {
-        SceneManager.LoadScene("HistoryScene");
-    }
+        if (hasPlayedHorizontalAnimation || cachedExperienceVisits >= 1)
+        {
+            SceneManager.LoadScene("HistoryScene");
+            return;
+        }
+
+        if (!CheckFirebase() || auth.CurrentUser == null)
+        {
+            return;
+        }
+
+        FirebaseDatabase.DefaultInstance
+            .GetReference("users")
+            .Child(auth.CurrentUser.UserId)
+            .Child("experienceVisits")
+            .GetValueAsync()
+            .ContinueWithOnMainThread(task =>
+            {
+                if (task.IsCanceled || task.IsFaulted)
+                {
+                    Debug.LogError(task.Exception);
+                    return;
+                }
+
+                long visits = 0;
+                if (task.Result.Exists && task.Result.Value != null && long.TryParse(task.Result.Value.ToString(), out long parsedVisits))
+                {
+                    visits = parsedVisits;
+                }
+
+                cachedExperienceVisits = (int)visits;
+                hasPlayedHorizontalAnimation = visits >= 1;
+                SetHistoryButtonLocked(!hasPlayedHorizontalAnimation);
+
+                if (hasPlayedHorizontalAnimation)
+                {
+                    SceneManager.LoadScene("HistoryScene");
+                }
+            });
+    }   
 
     public void GoToHorizontals_Animation()
     {
@@ -198,7 +364,8 @@ public class Auth : MonoBehaviour
                 {"name", playerName},
                 {"email", email},
                 {"totalPlaytimeSeconds", 0d},
-                {"lastSessionSeconds", 0d}
+                {"lastSessionSeconds", 0d},
+                {"experienceVisits", 0}
             };
 
             FirebaseDatabase.DefaultInstance
@@ -213,6 +380,10 @@ public class Auth : MonoBehaviour
                         ShowMessage("Failed to save user data");
                         return;
                     }
+
+                    cachedExperienceVisits = 0;
+                    hasPlayedHorizontalAnimation = false;
+                    SetHistoryButtonLocked(true);
 
                     ShowMessage("Sign up Successful");
                     SceneManager.LoadScene("LoadingScreenScene");
@@ -248,6 +419,7 @@ public class Auth : MonoBehaviour
 
                 Debug.Log("Log in successful " + user.Email);
                 ShowMessage("Log in Successful");
+                RefreshHistoryButtonState();
 
                 SceneManager.LoadScene("LoadingScreenScene");
             });
@@ -273,6 +445,10 @@ public class Auth : MonoBehaviour
         }
 
         auth.SignOut();
+        cachedExperienceVisits = 0;
+        hasPlayedHorizontalAnimation = false;
+        SetHistoryButtonLocked(true);
+
         Debug.Log("User Logged out");
         SceneManager.LoadScene("LoginScene");
     }
