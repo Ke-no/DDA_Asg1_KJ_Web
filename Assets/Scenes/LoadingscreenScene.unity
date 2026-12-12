@@ -409,7 +409,7 @@ GameObject:
   - component: {fileID: 888998145}
   - component: {fileID: 888998144}
   m_Layer: 0
-  m_Name: Camera
+  m_Name: Main Camera
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -715,7 +715,7 @@ CanvasRenderer:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 888998147}
   - {fileID: 1533017159}
   - {fileID: 643499961}
-  - {fileID: 888998147}
   - {fileID: 629084341}
