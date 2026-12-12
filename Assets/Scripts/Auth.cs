@@ -178,6 +178,8 @@ public class Auth : MonoBehaviour
 
     public void OnExperienceButtonClicked()
     {
+        SceneManager.LoadScene("Horizontals_Animation");
+
         if(!CheckFirebase())
             return;
 
@@ -220,8 +222,6 @@ public class Auth : MonoBehaviour
                 cachedExperienceVisits = (int)updatedVisits;
                 hasPlayedHorizontalAnimation = updatedVisits >= 1;
                 SetHistoryButtonLocked(!hasPlayedHorizontalAnimation);
-
-                SceneManager.LoadScene("Horizontals_Animation");
             });
     }
 

@@ -1631,6 +1631,7 @@ GameObject:
   - component: {fileID: 1533017157}
   - component: {fileID: 1533017156}
   - component: {fileID: 1533017160}
+  - component: {fileID: 1533017161}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -1750,6 +1751,18 @@ MonoBehaviour:
   eventInfo: {fileID: 0}
   historyButton: {fileID: 899702470}
   historyLockIcon: {fileID: 720985430}
+--- !u!114 &1533017161
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1533017155}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a7e4a863d3ba7b4abec83aa6c1457b1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HomeToARScene
 --- !u!1 &1563693993
 GameObject:
   m_ObjectHideFlags: 0
