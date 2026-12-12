@@ -38,12 +38,23 @@ public class TimerManager : MonoBehaviour
 
     private void Awake()
     {
+        // The home page menu Canvas is a child of this object. Unhook it so it stays in its own scene
+        // instead of being carried to other scenes, so every visit to the home page uses a fresh menu
+        if (timerCanvas != null && timerCanvas.transform.parent == transform)
+            timerCanvas.transform.SetParent(null, false);
+
         if (Instance != null && Instance != this)
         {
+            // Keep this scene's fresh menu and let the existing TimerManager show the timer on it
+            Instance.timerCanvas = timerCanvas;
+            Instance.totalTimeText = totalTimeText;
+            Instance.sessionTimeText = sessionTimeText;
+            Instance.UpdateTimerUI();
+
             Destroy(gameObject);
             return;
         }
-        
+
         Instance = this;
         DontDestroyOnLoad(gameObject);
     }
