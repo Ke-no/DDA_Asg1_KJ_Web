@@ -34,6 +34,35 @@ public class Auth : MonoBehaviour
     private void OnEnable()
     {
         SceneManager.sceneLoaded += OnSceneLoaded;
+
+        // This canvas is kept between scenes (it is a child of TimeManager), so show it again
+        // when the player comes back to the home page after Start Experience hid it
+        Canvas canvas = GetComponent<Canvas>();
+        if (canvas != null)
+        {
+            canvas.enabled = true;
+
+            // The home page camera this canvas used was destroyed with the old scene. Without a camera
+            // the canvas draws over everything and hides the hummingbird, so link it to the new scene's camera
+            if (canvas.renderMode == RenderMode.ScreenSpaceCamera && canvas.worldCamera == null)
+                canvas.worldCamera = FindActiveSceneCamera();
+        }
+
+        // Re-check the History lock when coming back to the home page, in case the experience was just finished
+        if (firebaseReady && auth != null && auth.CurrentUser != null)
+            RefreshHistoryButtonState();
+    }
+
+    // Finds the camera in the scene that was just loaded (the home page camera isn't tagged MainCamera)
+    private static Camera FindActiveSceneCamera()
+    {
+        foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
+        {
+            Camera sceneCamera = root.GetComponentInChildren<Camera>();
+            if (sceneCamera != null)
+                return sceneCamera;
+        }
+        return null;
     }
 
     // Unsubscribes to scene loaded event when object is disabled
@@ -136,11 +165,7 @@ public class Auth : MonoBehaviour
             return;
         }
 
-        FirebaseDatabase.DefaultInstance
-            .GetReference("users")
-            .Child(auth.CurrentUser.UserId)
-            .Child("playerStatistics")
-            .Child("experienceVisits")
+        GetExperienceCompletedReference(auth.CurrentUser.UserId)
             .GetValueAsync()
             .ContinueWithOnMainThread(task =>
             {
@@ -151,16 +176,25 @@ public class Auth : MonoBehaviour
                     return;
                 }
 
-                long visits = 0;
-                if (task.Result.Exists && task.Result.Value != null && long.TryParse(task.Result.Value.ToString(), out long parsedVisits))
-                {
-                    visits = parsedVisits;
-                }
-
-                cachedExperienceVisits = (int)visits;
-                hasPlayedHorizontalAnimation = visits >= 1;
+                hasPlayedHorizontalAnimation = IsTrue(task.Result);
                 SetHistoryButtonLocked(!hasPlayedHorizontalAnimation);
             });
+    }
+
+    // users/<userId>/PlayerInfo/experienceCompleted, set to true by FirebaseUpdater when the player finishes the AR experience
+    private DatabaseReference GetExperienceCompletedReference(string userId)
+    {
+        return FirebaseDatabase.DefaultInstance
+            .GetReference("users")
+            .Child(userId)
+            .Child("PlayerInfo")
+            .Child("experienceCompleted");
+    }
+
+    // True only if the saved value exists and is true
+    private static bool IsTrue(DataSnapshot snapshot)
+    {
+        return snapshot.Exists && snapshot.Value != null && bool.TryParse(snapshot.Value.ToString(), out bool value) && value;
     }
 
     public void SetHistoryButtonLocked(bool isLocked)
@@ -178,7 +212,7 @@ public class Auth : MonoBehaviour
 
     public void OnExperienceButtonClicked()
     {
-        SceneManager.LoadScene("Horizontals_Animation");
+        StartCoroutine(LoadExperienceScene());
 
         if(!CheckFirebase())
             return;
@@ -219,10 +253,91 @@ public class Auth : MonoBehaviour
                     updatedVisits = newCount;
              }
 
+                // Only counts the visit; View History unlocks when the experience is finished, not started
                 cachedExperienceVisits = (int)updatedVisits;
-                hasPlayedHorizontalAnimation = updatedVisits >= 1;
-                SetHistoryButtonLocked(!hasPlayedHorizontalAnimation);
             });
+    }
+
+    // Hides the start screen straight away, shows "Loading..." and loads the AR scene in the background
+    private IEnumerator LoadExperienceScene()
+    {
+        Canvas canvas = GetComponent<Canvas>();
+        TMP_Text fontSource = GetComponentInChildren<TMP_Text>(true);
+
+        if (canvas != null)
+            canvas.enabled = false;
+
+        TMP_Text loadingText = CreateLoadingScreen(fontSource);
+
+        // Fade the menu music out while the AR scene loads
+        if (BackgroundMusic.Instance != null)
+            BackgroundMusic.Instance.FadeOut();
+
+        // Let one frame draw the loading screen so the tap shows instantly
+        yield return null;
+
+        AsyncOperation load = SceneManager.LoadSceneAsync("Horizontals_Animation");
+
+        // Show the start screen again if the scene could not be loaded
+        if (load == null)
+        {
+            Destroy(loadingText.canvas.gameObject);
+            if (canvas != null)
+                canvas.enabled = true;
+            if (BackgroundMusic.Instance != null)
+                BackgroundMusic.Instance.FadeIn();
+            yield break;
+        }
+
+        // Animate the dots until the AR scene takes over
+        int dots = 0;
+        while (!load.isDone)
+        {
+            dots = dots % 3 + 1;
+            loadingText.text = "Loading" + new string('.', dots);
+            yield return new WaitForSeconds(0.4f);
+        }
+    }
+
+    // Builds a full-screen loading overlay; it belongs to this scene, so it is removed when the AR scene loads
+    private TMP_Text CreateLoadingScreen(TMP_Text fontSource)
+    {
+        GameObject root = new GameObject("LoadingScreen", typeof(Canvas), typeof(CanvasScaler));
+        Canvas loadingCanvas = root.GetComponent<Canvas>();
+        loadingCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        loadingCanvas.sortingOrder = 100;
+
+        CanvasScaler scaler = root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1080, 2400);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        GameObject background = new GameObject("Background", typeof(RectTransform), typeof(Image));
+        background.transform.SetParent(root.transform, false);
+        StretchToFill(background.GetComponent<RectTransform>());
+        background.GetComponent<Image>().color = new Color(0.36f, 0.2f, 0.1f);
+
+        GameObject textObject = new GameObject("LoadingText", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textObject.transform.SetParent(root.transform, false);
+        StretchToFill(textObject.GetComponent<RectTransform>());
+
+        TextMeshProUGUI text = textObject.GetComponent<TextMeshProUGUI>();
+        if (fontSource != null)
+            text.font = fontSource.font;
+        text.text = "Loading";
+        text.fontSize = 96;
+        text.alignment = TextAlignmentOptions.Center;
+        text.color = new Color(0.96f, 0.9f, 0.78f);
+
+        return text;
+    }
+
+    private static void StretchToFill(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
     }
 
     // Error Handling
@@ -282,7 +397,8 @@ public class Auth : MonoBehaviour
 
     public void GoToHistoryScene()
     {
-        if (hasPlayedHorizontalAnimation || cachedExperienceVisits >= 1)
+        // History only opens once the player has finished the experience at least once
+        if (hasPlayedHorizontalAnimation)
         {
             SceneManager.LoadScene("HistoryScene");
             return;
@@ -293,11 +409,7 @@ public class Auth : MonoBehaviour
             return;
         }
 
-        FirebaseDatabase.DefaultInstance
-            .GetReference("users")
-            .Child(auth.CurrentUser.UserId)
-            .Child("playerStatistics")
-            .Child("experienceVisits")
+        GetExperienceCompletedReference(auth.CurrentUser.UserId)
             .GetValueAsync()
             .ContinueWithOnMainThread(task =>
             {
@@ -307,14 +419,7 @@ public class Auth : MonoBehaviour
                     return;
                 }
 
-                long visits = 0;
-                if (task.Result.Exists && task.Result.Value != null && long.TryParse(task.Result.Value.ToString(), out long parsedVisits))
-                {
-                    visits = parsedVisits;
-                }
-
-                cachedExperienceVisits = (int)visits;
-                hasPlayedHorizontalAnimation = visits >= 1;
+                hasPlayedHorizontalAnimation = IsTrue(task.Result);
                 SetHistoryButtonLocked(!hasPlayedHorizontalAnimation);
 
                 if (hasPlayedHorizontalAnimation)

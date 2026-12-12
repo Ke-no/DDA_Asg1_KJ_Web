@@ -7,8 +7,10 @@ using Firebase.Extensions;
 
 public class FirebaseUserDataUploader : MonoBehaviour
 {
-    //name of the folder under the user where the data is saved
-    [SerializeField] private string rootNode = "horizontalsExperience";
+    //name of the group under the user where the data is saved, next to "playerStatistics"
+    //users/<userId>/PlayerInfo/...
+    //a constant so an old value saved in the scene can't send the data somewhere else
+    private const string RootNode = "PlayerInfo";
 
     //get the database spot for the logged in user
     public DatabaseReference GetUserReference()
@@ -25,7 +27,7 @@ public class FirebaseUserDataUploader : MonoBehaviour
         return FirebaseDatabase.DefaultInstance
         .GetReference("users")
         .Child(user.UserId)
-        .Child(rootNode);
+        .Child(RootNode);
     }
 
     //save a single value, e.g. a bool, number or string
@@ -51,7 +53,7 @@ public class FirebaseUserDataUploader : MonoBehaviour
             }
             else
             {
-                Debug.Log($"{key} saved to Firebase.");
+                Debug.Log($"{key} saved to Firebase at {userReference.Child(key)}");
             }
         });
     }
@@ -79,7 +81,7 @@ public class FirebaseUserDataUploader : MonoBehaviour
             }
             else
             {
-                Debug.Log($"{key} saved to Firebase.");
+                Debug.Log($"{key} saved to Firebase at {userReference.Child(key)}");
             }
         });
     }

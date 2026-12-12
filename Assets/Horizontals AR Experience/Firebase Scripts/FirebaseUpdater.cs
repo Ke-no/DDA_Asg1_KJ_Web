@@ -7,13 +7,44 @@ public class FirebaseUpdater : FirebaseUserDataUploader
     //optional, the pouch controller is spawned at runtime so it is found automatically if left empty
     [SerializeField] private PouchColoringController pouchColoring;
 
+    //stops the same play-through uploading its colours twice (on confirm and again when the animation ends)
+    private bool coloursUploaded;
+
     private void Start()
     {
         //player has started the experience, but don't overwrite it if they already completed it before
         SaveValueIfEmpty("experienceCompleted", false);
+
+        //upload the colours as soon as the player confirms, so they are saved even if the player leaves early
+        ListenForConfirmedPouch();
     }
 
-    //upload the 3 pouch colours the player picked
+    private void OnDestroy()
+    {
+        if (pouchColoring != null)
+        {
+            pouchColoring.OnPouchInteractionCompleted.RemoveListener(UploadConfirmedColours);
+        }
+    }
+
+    //find the pouch controller and listen for the player confirming their design
+    private void ListenForConfirmedPouch()
+    {
+        if (pouchColoring == null)
+        {
+            pouchColoring = FindFirstObjectByType<PouchColoringController>(FindObjectsInactive.Include);
+        }
+
+        if (pouchColoring == null)
+        {
+            Debug.LogWarning("No pouch colouring controller found, colours will be uploaded when the experience ends instead.");
+            return;
+        }
+
+        pouchColoring.OnPouchInteractionCompleted.AddListener(UploadConfirmedColours);
+    }
+
+    //upload the 3 pouch colours the player picked, replacing whatever was saved from an earlier play-through
     public void UploadPouchColours(Color big, Color medium, Color small)
     {
         //create a pouch colours object, colours are saved as hex e.g. "#A1B2C3"
@@ -25,8 +56,29 @@ public class FirebaseUpdater : FirebaseUserDataUploader
         //convert colours to json
         var json = JsonUtility.ToJson(colours);
 
-        //save json to firebase
+        //save json to users/<userId>/PlayerInfo/pouchColours, this overwrites the previous colours
         SaveJson("pouchColours", json);
+
+        Debug.Log($"Uploading pouch colours: big {colours.big}, medium {colours.medium}, small {colours.small}");
+    }
+
+    //upload this play-through's confirmed colours once
+    private void UploadConfirmedColours()
+    {
+        if (coloursUploaded)
+        {
+            return;
+        }
+
+        //only upload colours if the player confirmed their pouch design
+        if (pouchColoring == null || !pouchColoring.IsComplete)
+        {
+            Debug.Log("No confirmed pouch design found, colours were not uploaded.");
+            return;
+        }
+
+        coloursUploaded = true;
+        UploadPouchColours(pouchColoring.BigColor, pouchColoring.MediumColor, pouchColoring.SmallColor);
     }
 
     //save whether the player has completed the experience
@@ -52,15 +104,8 @@ public class FirebaseUpdater : FirebaseUserDataUploader
             pouchColoring = FindFirstObjectByType<PouchColoringController>();
         }
 
-        //only upload colours if the player confirmed their pouch design
-        if (pouchColoring != null && pouchColoring.IsComplete)
-        {
-            UploadPouchColours(pouchColoring.BigColor, pouchColoring.MediumColor, pouchColoring.SmallColor);
-        }
-        else
-        {
-            Debug.Log("No confirmed pouch design found, colours were not uploaded.");
-        }
+        //uploads the colours here only if they weren't already uploaded when the player confirmed
+        UploadConfirmedColours();
 
         SetExperienceCompleted(true);
     }
