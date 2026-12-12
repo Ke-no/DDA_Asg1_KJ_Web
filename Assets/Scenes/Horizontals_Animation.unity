@@ -1078,6 +1078,7 @@ GameObject:
   - component: {fileID: 463709098}
   - component: {fileID: 463709097}
   - component: {fileID: 463709096}
+  - component: {fileID: 463709101}
   m_Layer: 0
   m_Name: Return To Homepage
   m_TagString: Untagged
@@ -1103,6 +1104,7 @@ MonoBehaviour:
   blackScreen: {fileID: 886564562}
   redemptionUI: {fileID: 10597558}
   aimInput: {fileID: 811388211918090477}
+  firebaseUpdater: {fileID: 463709101}
 --- !u!225 &463709097
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -1175,6 +1177,22 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &463709101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463709095}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc05583467c8b614388b9bae41426cb3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FirebaseUpdater
+  rootNode: horizontalsExperience
+  logUploads: 1
+  pouchColoring: {fileID: 0}
+  markNotCompletedOnStart: 1
 --- !u!1 &640662765
 GameObject:
   m_ObjectHideFlags: 0
