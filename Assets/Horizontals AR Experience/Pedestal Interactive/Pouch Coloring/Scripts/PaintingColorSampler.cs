@@ -35,8 +35,9 @@ public sealed class PaintingColorSampler : MonoBehaviour
         //check every tracked image, the manager's list handles added and removed images
         foreach (ARTrackedImage image in imageManager.trackables)
         {
-            //skip images that are missing, not tracked, or not the painting
-            if (image == null || image.trackingState != TrackingState.Tracking
+            //skip images that are missing, have never been found, or are not the painting
+            //"Limited" is still allowed: the painting doesn't move, so its last known position stays correct after looking away
+            if (image == null || image.trackingState == TrackingState.None
                 || image.referenceImage.name != referenceImageName)
             {
                 continue;

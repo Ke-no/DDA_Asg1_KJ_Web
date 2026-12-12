@@ -33,6 +33,9 @@ public class TimerManager : MonoBehaviour
     private bool isTimerRunning;
     private bool isSaving;
     private float syncTimer;
+    private bool totalLoaded; // true once the saved total playtime has been read from Firebase
+    private bool isLoadingTotal;
+    private int loadRequest; // makes sure only the newest load result is used
 
     // to ensure only one TimerManager exist and stay between scenes
 
@@ -127,9 +130,23 @@ public class TimerManager : MonoBehaviour
         totalSeconds = 0;
         sessionSeconds = 0;
         syncTimer = 0f;
-        isTimerRunning = false;
+        totalLoaded = false;
+
+        // Start counting straight away, even before the saved total has loaded
+        isTimerRunning = true;
 
         UpdateTimerUI();
+        Debug.Log("Timer started successfully.");
+
+        LoadSavedTotal(userId);
+    }
+
+    // Read the saved total playtime and add it on top of the time counted so far.
+    // If it fails, Update tries again at the next sync.
+    private void LoadSavedTotal(string userId)
+    {
+        isLoadingTotal = true;
+        int request = ++loadRequest;
 
         dbRef.Child("users")
         .Child(userId)
@@ -138,9 +155,15 @@ public class TimerManager : MonoBehaviour
         .GetValueAsync()
         .ContinueWithOnMainThread(task =>
         {
+            // ignore old results (user changed or a newer load was started)
+            if (request != loadRequest || currentUserId != userId)
+                return;
+
+            isLoadingTotal = false;
+
             if (task.IsFaulted || task.IsCanceled)
             {
-                Debug.LogWarning("Failed to load playtime: " + task.Exception);
+                Debug.LogWarning("Failed to load playtime, will retry: " + task.Exception);
                 return;
             }
 
@@ -149,16 +172,26 @@ public class TimerManager : MonoBehaviour
             if (task.Result.Exists)
             double.TryParse(task.Result.Value.ToString(), out saved);
 
-            if (auth.CurrentUser != null && auth.CurrentUser.UserId == userId && currentUserId == userId)
-            {
-                totalSeconds = saved;
-                isTimerRunning = true;
+            totalSeconds += saved;
+            totalLoaded = true;
 
-                UpdateTimerUI();
-
-                Debug.Log("Timer started successfully.");
-            }
+            UpdateTimerUI();
         });
+    }
+
+    // Build the values to save. The total is only saved once it has loaded,
+    // so a failed load never overwrites the player's real total with a smaller number
+    private Dictionary<string, object> BuildPlaytimeUpdates(double total, double session)
+    {
+        var updates = new Dictionary<string, object>
+        {
+            {"lastSessionSeconds", (long)Math.Floor(session)}
+        };
+
+        if (totalLoaded)
+            updates["totalPlaytimeSeconds"] = (long)Math.Floor(total);
+
+        return updates;
     }
 
     // Update
@@ -180,6 +213,10 @@ public class TimerManager : MonoBehaviour
         {
             syncTimer = 0f;
 
+            // retry loading the saved total if the first try failed
+            if (!totalLoaded && !isLoadingTotal)
+                LoadSavedTotal(currentUserId);
+
             SavePlaytimeToFirebase(
                 currentUserId,
                 totalSeconds,
@@ -198,11 +235,7 @@ public class TimerManager : MonoBehaviour
         if (string.IsNullOrEmpty(userId) || dbRef == null)
         return;
 
-        var updates = new Dictionary<string, object>
-        {
-            {"totalPlaytimeSeconds", (long)Math.Floor(total)},
-            {"lastSessionSeconds", (long)Math.Floor(session)}
-        };
+        var updates = BuildPlaytimeUpdates(total, session);
 
         dbRef.Child("users")
             .Child(userId)
@@ -224,11 +257,7 @@ public class TimerManager : MonoBehaviour
 
         string userId = currentUserId;
 
-        var updates = new Dictionary<string, object>
-        {
-            {"totalPlaytimeSeconds", (long)Math.Floor(totalSeconds)},
-            {"lastSessionSeconds", (long)Math.Floor(sessionSeconds)}
-        };
+        var updates = BuildPlaytimeUpdates(totalSeconds, sessionSeconds);
 
         var saveTask = dbRef.Child("users")
             .Child(userId)
@@ -254,16 +283,9 @@ public class TimerManager : MonoBehaviour
 
         string userToSave = currentUserId ?? auth?.CurrentUser?.UserId;
 
-        long finalTotal = (long)Math.Floor(totalSeconds);
-        long finalSession = (long)Math.Floor(sessionSeconds);
-
         if (!string.IsNullOrEmpty(userToSave) && dbRef != null)
         {
-            var updates = new Dictionary<string, object>
-            {
-                {"totalPlaytimeSeconds", finalTotal},
-                {"lastSessionSeconds", finalSession}
-            };
+            var updates = BuildPlaytimeUpdates(totalSeconds, sessionSeconds);
 
             var saveTask = dbRef.Child("users")
                 .Child(userToSave)
@@ -318,6 +340,9 @@ public class TimerManager : MonoBehaviour
         totalSeconds = 0;
         sessionSeconds = 0;
         syncTimer = 0f;
+        totalLoaded = false;
+        isLoadingTotal = false;
+        loadRequest++; // ignore any load still in progress
 
         UpdateTimerUI();
     }
