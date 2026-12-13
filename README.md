@@ -124,4 +124,5 @@ User UID: Unique identifier for each user.
 - https://www.w3schools.com/
 - https://www.canva.com/
 - https://www.google.com/search?sca_esv=87b2053941078ac5&sxsrf=AKL5yDi9TBu6ImdBX_JM__Kexg7Mc90OeA:1796913896213&udm=2&fbs=ACAhTvwdifjn2dKXmjtOfBxVFl_koHVe5RLSnJlTH2QYaq_YVdbYfq_upmJPcFgYr-v9gSRTUnh-muZtbqht3PpqS7LwaP2DxwyqhB5JYFZPXxalasWX_GF3-hHzsDlR3g-ivOJiqBU1KIZRR9HEKAVrcT2x3WTRVAZ7rRB8jA1BNqqTf70vjX7Spera3FGBtbjd8eHIMcOL5pPI7geKpuS-vrWIqFFY4g&q=bynd+artisan+logo&sa=X&ved=2ahUKEwjT0ubzicmYAxXiwzgGHXGfGmIQtKgLegQIFBAB&biw=2400&bih=1181&dpr=0.8#sv=CAMSOhoyKhBlLUNqV0ZOUzNtMnRoNVBNMg5DaldGTlMzbTJ0aDVQTToOa1J6dFlvSjAxSW9yZ00gBDgAUAIYByDk7vw3OgBKCBACGAEgAigB
+- https://www.capcut.com/tools/desktop-video-editor?download_channel=google&utm_medium=sem&utm_source=googleadwords_int&utm_campaign=brand&pid=359289&af_c_id=23785647737&adset_id=201485901968&ad_id=806557226072&placement=&keyword=capcut&targetid=kwd-930861613828&matchtype=b&gad_source=1&gad_campaignid=23785647737&gbraid=0AAAAACROvhmdm_hFjSL1OQh7ldqkQwb3g&gclid=Cj0KCQiAofnYBhCxARIsANRuMWsyVTsjE9hcP_x5isQlH7z0Nh8S12HhlBjQyUxXRxp7R7_J21Uqer4aAs_UEALw_wcB
 
