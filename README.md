@@ -107,7 +107,7 @@ User UID: Unique identifier for each user.
   <img width="378" height="385" alt="image" src="https://github.com/user-attachments/assets/f6de3b3c-dea6-44d6-a0ae-c773b25a578f" />
 
 ## Credits
-**For References, Font, Textures, Assets, Codes, Images, Audio**
+**For References, Font, Textures, Assets, Codes, Dashboard layout, Images, Audio**
 - https://www.byndartisan.com/
 - https://fonts.google.com/
 - https://fonts.google.com/specimen/Fraunces?preview.script=Latn
