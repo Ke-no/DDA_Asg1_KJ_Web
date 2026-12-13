@@ -125,6 +125,3 @@ User UID: Unique identifier for each user.
 - https://www.canva.com/
 - https://www.google.com/search?sca_esv=87b2053941078ac5&sxsrf=AKL5yDi9TBu6ImdBX_JM__Kexg7Mc90OeA:1796913896213&udm=2&fbs=ACAhTvwdifjn2dKXmjtOfBxVFl_koHVe5RLSnJlTH2QYaq_YVdbYfq_upmJPcFgYr-v9gSRTUnh-muZtbqht3PpqS7LwaP2DxwyqhB5JYFZPXxalasWX_GF3-hHzsDlR3g-ivOJiqBU1KIZRR9HEKAVrcT2x3WTRVAZ7rRB8jA1BNqqTf70vjX7Spera3FGBtbjd8eHIMcOL5pPI7geKpuS-vrWIqFFY4g&q=bynd+artisan+logo&sa=X&ved=2ahUKEwjT0ubzicmYAxXiwzgGHXGfGmIQtKgLegQIFBAB&biw=2400&bih=1181&dpr=0.8#sv=CAMSOhoyKhBlLUNqV0ZOUzNtMnRoNVBNMg5DaldGTlMzbTJ0aDVQTToOa1J6dFlvSjAxSW9yZ00gBDgAUAIYByDk7vw3OgBKCBACGAEgAigB
 
-I used Chatgpt to generate textures for my model:
-<img width="562" height="370" alt="image" src="https://github.com/user-attachments/assets/7af4fa26-3d04-4133-862a-1b6a7e06125a" />
-
