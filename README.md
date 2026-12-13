@@ -109,6 +109,7 @@ User UID: Unique identifier for each user.
 ## Credits
 **For References, Font, Textures, Assets, Codes, Images, Audio**
 - https://www.byndartisan.com/
+- https://fonts.google.com/
 - https://fonts.google.com/specimen/Fraunces?preview.script=Latn
 - https://assetstore.unity.com/packages/3d/environments/simple-modular-pillars-255707
 - https://sketchfab.com/3d-models/lowpoly-humming-bird-animated-abc35c5c30fc44c282188c3065a6daf0
